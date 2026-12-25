@@ -1,0 +1,273 @@
+    async function setupPeer(isVideo, isCaller) {
+      document.getElementById('callModal').style.display = 'flex';
+      document.getElementById('callStatusText').textContent = isCaller ? 'Вызов...' : 'Подключение...';
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+      document.getElementById('localVideo').srcObject = localStream;
+      peerConn = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      localStream.getTracks().forEach(t => peerConn.addTrack(t, localStream));
+      peerConn.ontrack = (e) => {
+        document.getElementById('remoteVideo').srcObject = e.streams[0];
+        document.getElementById('callStatusText').textContent = 'Разговор';
+      };
+      peerConn.onicecandidate = (e) => {
+        if (e.candidate && roomChannel) {
+          roomChannel.send({ type: 'broadcast', event: 'webrtc_ice', payload: { from: currentNickname, candidate: e.candidate } });
+        }
+      };
+    }
+
+    let videoCallTimer = null;
+
+    async function startCall(isVideo) {
+      if (!roomChannel) return;
+      if ((isVideo && blockVideoCalls) || (!isVideo && blockAudioCalls)) {
+        alert('Звонки этого типа отключены в ваших настройках');
+        return;
+      }
+      try {
+        await setupPeer(isVideo, true);
+        const offer = await peerConn.createOffer();
+        await peerConn.setLocalDescription(offer);
+        roomChannel.send({ type: 'broadcast', event: 'webrtc_offer', payload: { from: currentNickname, isVideo, offer } });
+        if (isVideo) {
+          if (videoCallTimer) clearTimeout(videoCallTimer);
+          videoCallTimer = setTimeout(() => {
+            if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
+            endCallUI();
+            alert('Время видеозвонка (5 минут) истекло');
+          }, 5 * 60 * 1000);
+        }
+      } catch (err) {
+        alert('Не удалось начать звонок: ' + err.message);
+        endCallUI();
+      }
+    }
+
+    function endCallUI() {
+      if (videoCallTimer) { clearTimeout(videoCallTimer); videoCallTimer = null; }
+      if (peerConn) { peerConn.close(); peerConn = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      document.getElementById('remoteVideo').srcObject = null;
+      document.getElementById('localVideo').srcObject = null;
+      document.getElementById('callModal').style.display = 'none';
+    }
+
+    document.getElementById('audioCallBtn').addEventListener('click', () => startCall(false));
+    document.getElementById('videoCallBtn').addEventListener('click', () => startCall(true));
+    document.getElementById('hangupBtn').addEventListener('click', () => {
+      if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
+      endCallUI();
+    });
+
+    // Кнопка «Вниз»
+    const scrollBottomBtn = document.getElementById('scrollBottomBtn');
+    messagesList.addEventListener('scroll', () => {
+      const dist = messagesList.scrollHeight - messagesList.scrollTop - messagesList.clientHeight;
+      scrollBottomBtn.style.display = dist > 120 ? 'flex' : 'none';
+    });
+    scrollBottomBtn.addEventListener('click', () => {
+      messagesList.scrollTo({ top: messagesList.scrollHeight, behavior: 'smooth' });
+    });
+
+    // Поиск по сообщениям
+    const chatSearchBar = document.getElementById('chatSearchBar');
+    const chatSearchInput = document.getElementById('chatSearchInput');
+    document.getElementById('chatSearchBtn').addEventListener('click', () => {
+      const open = chatSearchBar.style.display === 'flex';
+      chatSearchBar.style.display = open ? 'none' : 'flex';
+      if (!open) chatSearchInput.focus();
+      else {
+        chatSearchInput.value = '';
+        document.querySelectorAll('#messagesList .msg-row').forEach(r => r.style.display = 'flex');
+      }
+    });
+    document.getElementById('closeChatSearchBtn').addEventListener('click', () => {
+      chatSearchBar.style.display = 'none';
+      chatSearchInput.value = '';
+      document.querySelectorAll('#messagesList .msg-row').forEach(r => r.style.display = 'flex');
+    });
+    chatSearchInput.addEventListener('input', () => {
+      const q = chatSearchInput.value.trim().toLowerCase();
+      document.querySelectorAll('#messagesList .msg-row').forEach(r => {
+        r.style.display = !q || r.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
+    });
+
+    // Меню чата (⋮)
+    const chatDropdown = document.getElementById('chatDropdown');
+    document.getElementById('chatMenuBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      chatDropdown.style.display = chatDropdown.style.display === 'block' ? 'none' : 'block';
+    });
+    document.addEventListener('click', () => { chatDropdown.style.display = 'none'; });
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      if (!currentPartner) return;
+      const rn = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+      sessionStorage.removeItem('hist_' + rn);
+      messagesList.innerHTML = '';
+      lastRenderedDate = '';
+    });
+    document.getElementById('blockUserBtn').addEventListener('click', () => {
+      if (!currentPartner) return;
+      if (!blockedUsers.some(b => b.toLowerCase() === currentPartner.toLowerCase())) {
+        blockedUsers.push(currentPartner);
+        sessionStorage.setItem('blocked_users', JSON.stringify(blockedUsers));
+      }
+      document.getElementById('deleteDialogBtn').click();
+      renderDialogsList();
+    });
+
+    document.getElementById('deleteDialogBtn').addEventListener('click', () => {
+      if (!currentPartner) return;
+      const rn = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+      sessionStorage.removeItem('hist_' + rn);
+      myDialogs = myDialogs.filter(d => d.toLowerCase() !== currentPartner.toLowerCase());
+      sessionStorage.setItem('my_dialogs', JSON.stringify(myDialogs));
+      renderMyDialogs();
+      document.getElementById('backToSearchBtn').click();
+    });
+
+    // Голосовые сообщения
+    const voiceBtn = document.getElementById('voiceBtn');
+    let voiceRecordTimer = null;
+    voiceBtn.addEventListener('click', async () => {
+      if (!roomChannel) return;
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        voiceBtn.classList.remove('recording');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+        mediaRecorder.onstop = async () => {
+          if (voiceRecordTimer) { clearTimeout(voiceRecordTimer); voiceRecordTimer = null; }
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(audioChunks, { type: 'audio/webm' });
+          const fileName = `${getUserStorageFolder()}/voice/${Date.now()}.webm`;
+          const { error } = await db.storage.from('chat-photos').upload(fileName, blob);
+          if (error) { alert('Ошибка загрузки аудио: ' + error.message); return; }
+          const { data: urlData } = db.storage.from('chat-photos').getPublicUrl(fileName);
+          await roomChannel.send({
+            type: 'broadcast',
+            event: 'message',
+            payload: {
+              id: `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+              nickname: currentNickname,
+              avatar_url: currentAvatar || null,
+              audio_url: urlData.publicUrl,
+              reply_to: replyTo,
+              created_at: new Date().toISOString()
+            }
+          });
+          replyTo = null;
+          document.getElementById('replyBar').style.display = 'none';
+        };
+        mediaRecorder.start();
+        voiceBtn.classList.add('recording');
+        if (voiceRecordTimer) clearTimeout(voiceRecordTimer);
+        voiceRecordTimer = setTimeout(() => {
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+            voiceBtn.classList.remove('recording');
+          }
+        }, 60 * 1000);
+      } catch (err) {
+        alert('Нет доступа к микрофону: ' + err.message);
+      }
+    });
+
+    // Отправка или редактирование сообщения
+    document.getElementById('msgForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (editingMsgId && text && roomChannel) {
+        const textEl = document.querySelector(`#msg-${editingMsgId} .msg-text`);
+        if (textEl) textEl.textContent = `${text} (ред.)`;
+        await roomChannel.send({ type: 'broadcast', event: 'edit_msg', payload: { msgId: editingMsgId, content: text } });
+        editingMsgId = null;
+        msgInput.value = '';
+        document.getElementById('replyBar').style.display = 'none';
+        return;
+      }
+      if ((!text && !selectedFile) || !roomChannel) return;
+
+      sendBtn.disabled = true;
+      let uploadedImageUrl = null;
+      let uploadedVideoUrl = null;
+
+      try {
+        if (selectedFile) {
+          const isVideo = selectedFile.type.startsWith('video/');
+          const ext = selectedFile.name.split('.').pop();
+          const fileName = `${getUserStorageFolder()}/media/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
+
+          const { error: uploadError } = await db.storage
+            .from('chat-photos')
+            .upload(fileName, selectedFile);
+
+          if (uploadError) throw uploadError;
+
+          const { data: urlData } = db.storage
+            .from('chat-photos')
+            .getPublicUrl(fileName);
+
+          if (isVideo) {
+            uploadedVideoUrl = urlData.publicUrl;
+          } else {
+            uploadedImageUrl = urlData.publicUrl;
+          }
+        }
+
+        const msgPayload = {
+          id: `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+          nickname: currentNickname,
+          avatar_url: currentAvatar || null,
+          content: text || null,
+          image_url: uploadedImageUrl,
+          video_url: uploadedVideoUrl,
+          reply_to: replyTo,
+          created_at: new Date().toISOString()
+        };
+
+        const res = await roomChannel.send({
+          type: 'broadcast',
+          event: 'message',
+          payload: msgPayload
+        });
+
+        if (res !== 'ok') throw new Error('Не удалось отправить сообщение');
+        if (typeof logAction === 'function') {
+          logAction(uploadedImageUrl || uploadedVideoUrl ? 'send_media' : 'send_message', { partner: currentPartner });
+        }
+
+        try {
+          const rn = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+          await db.from('messages').insert([{
+            room_id: rn,
+            nickname: currentNickname,
+            content: text || null,
+            image_url: uploadedImageUrl
+          }]);
+        } catch (_) { }
+
+        msgInput.value = '';
+        replyTo = null;
+        document.getElementById('replyBar').style.display = 'none';
+        clearFile();
+      } catch (err) {
+        alert('Ошибка отправки: ' + err.message);
+      } finally {
+        sendBtn.disabled = false;
+        msgInput.focus();
+      }
+    });
+    // Экран-маскировка (Калькулятор)
+    const panicScreen = document.getElementById('panicScreen');
+    const panicCalcDisplay = document.getElementById('panicCalcDisplay');
+    let calcExpr = '0';
+    let calcReset = false;
+    let exitDigitTaps = 0;
+

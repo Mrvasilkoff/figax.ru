@@ -1,0 +1,83 @@
+    function openPanicScreen() {
+      if (!panicModeEnabled) return;
+      exitDigitTaps = 0;
+      panicScreen.style.display = 'flex';
+    }
+
+    document.querySelectorAll('.chat-header, #homeScreen > div:first-child').forEach(el => {
+      el.style.touchAction = 'manipulation';
+      let lastTap = 0;
+      el.addEventListener('pointerup', (e) => {
+        if (e.target.closest('button')) return;
+        const now = Date.now();
+        if (now - lastTap < 400) {
+          lastTap = 0;
+          openPanicScreen();
+        } else {
+          lastTap = now;
+        }
+      });
+    });
+
+    panicScreen.querySelectorAll('.panic-calc-grid button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.k;
+        if (k === panicExitDigit) {
+          exitDigitTaps++;
+          if (exitDigitTaps >= 4) {
+            exitDigitTaps = 0;
+            panicScreen.style.display = 'none';
+            return;
+          }
+        } else {
+          exitDigitTaps = 0;
+        }
+        if (k === 'C') {
+          calcExpr = '0';
+          calcReset = false;
+        } else if (k === '+-') {
+          if (calcExpr !== '0') calcExpr = calcExpr.startsWith('-') ? calcExpr.slice(1) : '-' + calcExpr;
+        } else if (k === '%') {
+          try { calcExpr = String(parseFloat(calcExpr) / 100); } catch {}
+        } else if (k === '=') {
+          try {
+            const safe = calcExpr.replace(/[^0-9+\-*/.]/g, '');
+            calcExpr = String(Function('return (' + safe + ')')());
+            calcReset = true;
+          } catch { calcExpr = 'Ошибка'; calcReset = true; }
+        } else {
+          if (calcReset && /[0-9.]/.test(k)) { calcExpr = k === '.' ? '0.' : k; calcReset = false; }
+          else if (calcExpr === '0' && /[0-9]/.test(k)) { calcExpr = k; }
+          else { calcExpr += k; calcReset = false; }
+        }
+        panicCalcDisplay.textContent = calcExpr;
+      });
+    });
+
+    // Авто-переподключение Realtime при возврате из фона (актуально для PWA на iOS)
+    function reconnectRealtimeOnResume() {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      try {
+        if (db && db.realtime && typeof db.realtime.connect === 'function') {
+          db.realtime.connect();
+        }
+        if (typeof ensurePresence === 'function') {
+          ensurePresence();
+        }
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', reconnectRealtimeOnResume);
+    window.addEventListener('online', reconnectRealtimeOnResume);
+
+    // Настройка размытия фото в чате
+    const blurPhotosToggle = document.getElementById('blurPhotosToggle');
+    if (blurPhotosToggle) {
+      blurPhotosToggle.checked = localStorage.getItem('blur_photos') !== 'false';
+      blurPhotosToggle.addEventListener('change', () => {
+        const enabled = blurPhotosToggle.checked;
+        localStorage.setItem('blur_photos', enabled ? 'true' : 'false');
+        document.querySelectorAll('.protected-photo').forEach((el) => {
+          el.classList.toggle('revealed', !enabled);
+        });
+      });
+    }

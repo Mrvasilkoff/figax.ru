@@ -1,0 +1,344 @@
+    // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
+    const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let clientId = sessionStorage.getItem('chat_client_id');
+    if (!clientId) {
+      clientId = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now());
+      sessionStorage.setItem('chat_client_id', clientId);
+    }
+    db.auth.signInAnonymously().catch(() => {});
+
+    async function hashPin(pin) {
+      if (!pin) return '';
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function setImgContent(el, src, alt, cssText) {
+      if (!el) return;
+      el.textContent = '';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = alt || '';
+      if (cssText) img.style.cssText = cssText;
+      el.appendChild(img);
+    }
+
+    let currentNickname = localStorage.getItem('chat_nickname') || sessionStorage.getItem('chat_nickname') || '';
+    if (!currentNickname) {
+      currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
+      sessionStorage.setItem('chat_nickname', currentNickname);
+    }
+    let currentCity = localStorage.getItem('chat_city') || sessionStorage.getItem('chat_city') || '';
+    let currentFilter = 'all';
+    let currentAvatar = sessionStorage.getItem('chat_avatar') || '';
+    let currentAppIcon = localStorage.getItem('chat_app_icon') || sessionStorage.getItem('chat_app_icon') || '';
+    let currentAppName = localStorage.getItem('chat_app_name') || sessionStorage.getItem('chat_app_name') || 'Figax';
+    let selectedFile = null;
+    let presenceChannel = null;
+    let roomChannel = null;
+    let currentPartner = null;
+    let typingTimeout = null;
+    (function initScrollDownBtn() {
+      const btn = document.createElement('button');
+      btn.id = 'scrollDownBtn';
+      btn.type = 'button';
+      btn.textContent = '↓';
+      Object.assign(btn.style, {
+        position: 'fixed',
+        right: '20px',
+        bottom: '84px',
+        width: '38px',
+        height: '38px',
+        borderRadius: '50%',
+        border: 'none',
+        background: '#007aff',
+        color: '#fff',
+        fontSize: '18px',
+        fontWeight: '700',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
+        cursor: 'pointer',
+        display: 'none',
+        zIndex: '50'
+      });
+      const list = document.getElementById('messagesList');
+      if (!list) return;
+      btn.onclick = () => list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+      document.body.appendChild(btn);
+      list.addEventListener('scroll', () => {
+        const dist = list.scrollHeight - list.scrollTop - list.clientHeight;
+        btn.style.display = dist > 120 ? 'block' : 'none';
+      });
+    })();
+
+    let lastTypingSent = 0;
+    let unreadCount = 0;
+    let notifySoundEnabled = (localStorage.getItem('notify_sound') ?? sessionStorage.getItem('notify_sound')) !== 'false';
+    let notifyBrowserEnabled = (localStorage.getItem('notify_browser') ?? sessionStorage.getItem('notify_browser')) === 'true';
+    let darkThemeEnabled = (localStorage.getItem('dark_theme') ?? sessionStorage.getItem('dark_theme')) === 'true';
+    let blockAudioCalls = (localStorage.getItem('block_audio_calls') ?? sessionStorage.getItem('block_audio_calls')) === 'true';
+    let blockVideoCalls = (localStorage.getItem('block_video_calls') ?? sessionStorage.getItem('block_video_calls')) === 'true';
+    let showInSearch = (localStorage.getItem('show_in_search') ?? sessionStorage.getItem('show_in_search')) !== 'false';
+    let panicModeEnabled = (localStorage.getItem('panic_mode') ?? sessionStorage.getItem('panic_mode')) === 'true';
+    let panicExitDigit = localStorage.getItem('panic_exit_digit') || sessionStorage.getItem('panic_exit_digit') || '0';
+    let pinHash = localStorage.getItem('chat_pin_hash') || sessionStorage.getItem('chat_pin_hash') || '';
+    sessionStorage.removeItem('chat_pin');
+    let replyTo = null;
+    let editingMsgId = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let lastRenderedDate = '';
+    let peerConn = null;
+    let localStream = null;
+    const inviteStatus = new Map();
+    const unreadByUser = new Map();
+    let myDialogs = JSON.parse(sessionStorage.getItem('my_dialogs') || '[]');
+    let myGallery = JSON.parse(sessionStorage.getItem('my_gallery') || '[]');
+    let blockedUsers = JSON.parse(sessionStorage.getItem('blocked_users') || '[]');
+    const baseTitle = document.title;
+
+    const homeScreen = document.getElementById('homeScreen');
+    const pinLockScreen = document.getElementById('pinLockScreen');
+
+    if (darkThemeEnabled) document.body.classList.add('dark');
+
+    let pinAttempts = parseInt(sessionStorage.getItem('pin_attempts') || '0', 10);
+    let pinLockedUntil = parseInt(sessionStorage.getItem('pin_locked_until') || '0', 10);
+    const pinUnlockBtn = document.getElementById('pinUnlockBtn');
+    const pinErrorEl = document.getElementById('pinError');
+
+    function updatePinLockUI() {
+      const rem = Math.ceil((pinLockedUntil - Date.now()) / 1000);
+      if (rem > 0) {
+        pinUnlockBtn.disabled = true;
+        pinErrorEl.textContent = `Слишком много попыток. Подождите ${rem} сек.`;
+        setTimeout(updatePinLockUI, 1000);
+      } else {
+        pinUnlockBtn.disabled = false;
+        if (pinLockedUntil > 0) {
+          pinLockedUntil = 0;
+          pinAttempts = 0;
+          sessionStorage.setItem('pin_locked_until', '0');
+          sessionStorage.setItem('pin_attempts', '0');
+          pinErrorEl.textContent = '';
+        }
+      }
+    }
+    if (pinLockedUntil > Date.now()) updatePinLockUI();
+
+    if (pinHash) {
+      homeScreen.style.display = 'none';
+      pinLockScreen.style.display = 'block';
+    }
+    pinUnlockBtn.addEventListener('click', async () => {
+      if (Date.now() < pinLockedUntil) { updatePinLockUI(); return; }
+      const enteredHash = await hashPin(document.getElementById('pinUnlockInput').value);
+      if (enteredHash === pinHash) {
+        pinAttempts = 0;
+        pinLockedUntil = 0;
+        sessionStorage.setItem('pin_attempts', '0');
+        sessionStorage.setItem('pin_locked_until', '0');
+        pinErrorEl.textContent = '';
+        pinLockScreen.style.display = 'none';
+        homeScreen.style.display = 'block';
+      } else {
+        pinAttempts++;
+        sessionStorage.setItem('pin_attempts', String(pinAttempts));
+        if (pinAttempts >= 5) {
+          pinLockedUntil = Date.now() + 30000;
+          sessionStorage.setItem('pin_locked_until', String(pinLockedUntil));
+          updatePinLockUI();
+        } else {
+          pinErrorEl.textContent = `Неверный PIN-код (осталось попыток: ${5 - pinAttempts})`;
+        }
+      }
+    });
+    document.getElementById('pinUnlockInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('pinUnlockBtn').click();
+    });
+
+    // Звук и браузерные уведомления
+    function playNotifySound() {
+      if (!notifySoundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (_) { }
+    }
+
+    function showBrowserNotify(title, body) {
+      if (!notifyBrowserEnabled || !('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && unreadCount > 0) {
+        unreadCount = 0;
+        document.title = baseTitle;
+      }
+    });
+
+    function updatePartnerStatus() {
+      const sub = document.getElementById('chatSubtitle');
+      if (!sub || !currentPartner || !presenceChannel) return;
+      const state = presenceChannel.presenceState();
+      const isOnline = Object.values(state).some(entries =>
+        entries.some(e => e.nickname && e.nickname.toLowerCase() === currentPartner.toLowerCase())
+      ) || demoUsers.some(d => d.nickname.toLowerCase() === currentPartner.toLowerCase());
+      if (isOnline) {
+        sub.textContent = 'в сети';
+        sub.className = 'chat-subtitle online';
+      } else {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        sub.textContent = `был(а) в ${timeStr}`;
+        sub.className = 'chat-subtitle';
+      }
+    }
+
+    const demoUsers = [];
+
+    function renderDialogsList() {
+      const list = document.getElementById('dialogsList');
+      if (!list) return;
+      const state = presenceChannel ? presenceChannel.presenceState() : {};
+      const users = [];
+      const seen = new Set();
+
+      for (const entries of Object.values(state)) {
+        for (const entry of entries) {
+          if (!entry.nickname || entry.showInSearch === false) continue;
+          const lower = entry.nickname.toLowerCase();
+          if (lower === currentNickname.toLowerCase() || seen.has(lower)) continue;
+          if (blockedUsers.some(b => b.toLowerCase() === lower)) continue;
+          seen.add(lower);
+          users.push(entry);
+        }
+      }
+
+      for (const demo of demoUsers) {
+        const lower = demo.nickname.toLowerCase();
+        if (lower !== currentNickname.toLowerCase() && !seen.has(lower)) {
+          seen.add(lower);
+          users.push(demo);
+        }
+      }
+
+      const query = partnerInput.value.trim().toLowerCase();
+      const filtered = users.filter(u => {
+        if (!query) return true;
+        const nickMatch = u.nickname.toLowerCase().includes(query);
+        const cityMatch = (u.city || '').toLowerCase().includes(query);
+        if (currentFilter === 'nick') return nickMatch;
+        if (currentFilter === 'city') return cityMatch;
+        return nickMatch || cityMatch;
+      });
+
+      list.innerHTML = '';
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'dialogs-empty';
+        empty.textContent = users.length === 0 ? 'Пока никого нет в сети' : 'Никого не найдено';
+        list.appendChild(empty);
+        return;
+      }
+
+      for (const u of filtered) {
+        const item = document.createElement('div');
+        item.className = 'dialog-item';
+
+        const av = document.createElement('div');
+        av.className = 'msg-avatar';
+        av.textContent = u.nickname.charAt(0).toUpperCase();
+        item.appendChild(av);
+
+        const info = document.createElement('div');
+        info.style.textAlign = 'left';
+        const name = document.createElement('div');
+        name.style.fontSize = '14px';
+        name.style.fontWeight = '500';
+        name.textContent = `@${u.nickname}`;
+        info.appendChild(name);
+        if (u.city && currentFilter === 'city') {
+          const cityEl = document.createElement('div');
+          cityEl.style.fontSize = '12px';
+          cityEl.style.color = '#8e8e93';
+          cityEl.textContent = `📍 ${u.city}`;
+          info.appendChild(cityEl);
+        }
+        item.appendChild(info);
+
+        const status = inviteStatus.get(u.nickname.toLowerCase());
+        if (status === 'pending') {
+          const st = document.createElement('span');
+          st.style.marginLeft = 'auto';
+          st.style.fontSize = '12px';
+          st.style.color = '#007aff';
+          st.textContent = '⏳ Отправлен';
+          item.appendChild(st);
+        } else if (status === 'declined') {
+          const st = document.createElement('span');
+          st.style.marginLeft = 'auto';
+          st.style.fontSize = '12px';
+          st.style.color = '#ff3b30';
+          st.textContent = '❌ Отклонён';
+          item.appendChild(st);
+        } else if (status === 'accepted') {
+          const st = document.createElement('span');
+          st.style.marginLeft = 'auto';
+          st.style.fontSize = '12px';
+          st.textContent = '💬';
+          item.appendChild(st);
+        } else {
+          const isUserOnline = Object.values(state).some(entries =>
+            entries.some(e => e.nickname && e.nickname.toLowerCase() === u.nickname.toLowerCase())
+          );
+          const dot = document.createElement('span');
+          dot.className = isUserOnline ? 'dialog-dot' : 'dialog-dot offline';
+          item.appendChild(dot);
+        }
+
+        item.onclick = () => {
+          if (presenceChannel) {
+            presenceChannel.send({
+              type: 'broadcast',
+              event: 'chat_invite',
+              payload: { from: currentNickname, to: u.nickname }
+            });
+          }
+          inviteStatus.set(u.nickname.toLowerCase(), 'pending');
+          renderDialogsList();
+          searchStatus.style.color = '#007aff';
+          searchStatus.textContent = `Ожидание ответа от @${u.nickname}...`;
+
+          const isDemo = demoUsers.some(d => d.nickname.toLowerCase() === u.nickname.toLowerCase());
+          if (isDemo) {
+            setTimeout(() => {
+              inviteStatus.set(u.nickname.toLowerCase(), 'accepted');
+              renderDialogsList();
+              searchStatus.textContent = '';
+              startPrivateChat(u.nickname);
+            }, 600);
+          }
+        };
+        list.appendChild(item);
+      }
+    }
+
+    const defaultAppIcon = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#007aff"/><text x="50%" y="54%" dominant-baseline="central" text-anchor="middle" fill="#ffffff" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="310" font-weight="700">Ф</text></svg>'
+    );
+
+    // Динамический PWA-манифест и выбор иконки приложения

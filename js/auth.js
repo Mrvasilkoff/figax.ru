@@ -1,0 +1,469 @@
+    function getUserStorageFolder() {
+      const safe = currentNickname.toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/^_+|_+$/g, '');
+      return safe || 'user';
+    }
+
+    function addMyDialog(nick) {
+      if (!myDialogs.some(d => d.toLowerCase() === nick.toLowerCase())) {
+        myDialogs.unshift(nick);
+        sessionStorage.setItem('my_dialogs', JSON.stringify(myDialogs));
+      }
+      renderMyDialogs();
+    }
+
+    function renderMyDialogs() {
+      const list = document.getElementById('myDialogsList');
+      const tabBtn = document.getElementById('tabDialogsBtn');
+      if (!list) return;
+      const tabLabel = tabBtn && tabBtn.querySelector('.tab-label');
+      if (tabLabel) {
+        tabLabel.textContent = myDialogs.length > 0 ? `Чаты (${myDialogs.length})` : 'Чаты';
+      }
+      const searchEl = document.getElementById('dialogsSearch');
+      if (searchEl) searchEl.style.display = myDialogs.length > 3 ? '' : 'none';
+      const query = searchEl && myDialogs.length > 3 ? searchEl.value.trim().toLowerCase() : '';
+      list.innerHTML = '';
+      if (myDialogs.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'dialogs-empty home-empty';
+        empty.innerHTML = `
+          <div class="home-empty-icon" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="home-empty-title">Нет чатов</div>
+          <div class="home-empty-text">Найдите собеседника по нику или городу и начните общение</div>
+          <button type="button" class="home-empty-btn">Найти собеседника</button>`;
+        empty.querySelector('.home-empty-btn').onclick = () => setActiveTab('online');
+        list.appendChild(empty);
+        return;
+      }
+      const visible = myDialogs.filter(n => !query || n.toLowerCase().includes(query));
+      if (visible.length === 0) {
+        const none = document.createElement('div');
+        none.className = 'dialogs-empty';
+        none.textContent = 'Ничего не найдено';
+        list.appendChild(none);
+        return;
+      }
+      for (const nick of visible) {
+        const item = document.createElement('div');
+        item.className = 'dialog-item';
+        const av = document.createElement('div');
+        av.className = 'msg-avatar dialog-avatar';
+        av.textContent = nick.charAt(0).toUpperCase();
+        item.appendChild(av);
+        const info = document.createElement('div');
+        info.className = 'dialog-info';
+        const name = document.createElement('div');
+        name.className = 'dialog-name';
+        name.textContent = `@${nick}`;
+        const sub = document.createElement('div');
+        sub.className = 'dialog-sub';
+        const unread = unreadByUser.get(nick.toLowerCase()) || 0;
+        sub.textContent = unread > 0 ? `Новых сообщений: ${unread}` : 'Личный чат';
+        info.append(name, sub);
+        item.appendChild(info);
+        const badge = document.createElement('span');
+        badge.style.marginLeft = 'auto';
+        if (unread > 0) {
+          badge.className = 'dialog-badge';
+          badge.textContent = String(unread);
+        } else {
+          badge.className = 'dialog-chevron';
+          badge.textContent = '›';
+        }
+        item.appendChild(badge);
+        item.onclick = () => startPrivateChat(nick);
+        list.appendChild(item);
+      }
+    }
+    renderMyDialogs();
+
+    document.getElementById('dialogsSearch').addEventListener('input', renderMyDialogs);
+    document.getElementById('homeProfileStrip').addEventListener('click', () => {
+      document.getElementById('menuEditProfileBtn').click();
+    });
+    document.getElementById('homeProfileStrip').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('menuEditProfileBtn').click(); }
+    });
+    document.getElementById('nickHintClose').addEventListener('click', (e) => {
+      e.stopPropagation();
+      localStorage.setItem('nickHintHidden', '1');
+      document.getElementById('homeProfileStrip').style.display = 'none';
+    });
+
+    function syncHomeUI() {
+      document.getElementById('homeAppTitle').textContent = currentAppName;
+      const appIconEl = document.getElementById('homeAppIcon');
+      if (appIconEl) {
+        if (currentAppIcon) {
+          setImgContent(appIconEl, currentAppIcon, 'icon', 'width:100%;height:100%;object-fit:cover;');
+        } else {
+          appIconEl.textContent = 'Ф';
+        }
+      }
+      document.title = currentAppName;
+      const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleTitle) appleTitle.content = currentAppName;
+      document.getElementById('homeNickLabel').textContent = currentCity
+        ? `@${currentNickname} · ${currentCity}`
+        : `@${currentNickname}`;
+      document.getElementById('homeProfileStrip').style.display =
+        (!localStorage.getItem('nickHintHidden') && (/^Аноним/i.test(currentNickname) || !currentAvatar)) ? '' : 'none';
+      const nickBadge = document.getElementById('currentNickBadge');
+      if (nickBadge) nickBadge.textContent = `@${currentNickname}`;
+      const homeAv = document.getElementById('homeAvatarPreview');
+      if (currentAvatar) {
+        setImgContent(homeAv, currentAvatar, 'avatar');
+      } else {
+        homeAv.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+      }
+    }
+
+    function ensurePresence() {
+      if (presenceChannel) return;
+      presenceChannel = db.channel('online-users', {
+        config: { presence: { key: currentNickname.toLowerCase() } }
+      });
+      presenceChannel
+        .on('presence', { event: 'sync' }, () => {
+          updatePartnerStatus();
+          renderDialogsList();
+        })
+        .on('broadcast', { event: 'chat_invite' }, ({ payload }) => {
+          if (!payload || !payload.to || payload.to.toLowerCase() !== currentNickname.toLowerCase()) return;
+          if (blockedUsers.some(b => b.toLowerCase() === payload.from.toLowerCase())) return;
+          if (currentPartner && currentPartner.toLowerCase() === payload.from.toLowerCase()) return;
+          const toast = document.getElementById('inviteToast');
+          document.getElementById('inviteText').textContent = `@${payload.from} хочет начать с вами чат`;
+          toast.style.display = 'block';
+          if (document.hidden) {
+            playNotifySound();
+            showBrowserNotify('Figax', `@${payload.from} хочет начать с вами чат`);
+          }
+          document.getElementById('inviteAcceptBtn').onclick = () => {
+            toast.style.display = 'none';
+            presenceChannel.send({
+              type: 'broadcast',
+              event: 'chat_accept',
+              payload: { from: currentNickname, to: payload.from }
+            });
+            startPrivateChat(payload.from);
+          };
+          document.getElementById('inviteDeclineBtn').onclick = () => {
+            toast.style.display = 'none';
+            presenceChannel.send({
+              type: 'broadcast',
+              event: 'chat_decline',
+              payload: { from: currentNickname, to: payload.from }
+            });
+          };
+        })
+        .on('broadcast', { event: 'chat_accept' }, ({ payload }) => {
+          if (!payload || !payload.to || payload.to.toLowerCase() !== currentNickname.toLowerCase()) return;
+          inviteStatus.set(payload.from.toLowerCase(), 'accepted');
+          renderDialogsList();
+          searchStatus.textContent = '';
+          startPrivateChat(payload.from);
+        })
+        .on('broadcast', { event: 'chat_decline' }, ({ payload }) => {
+          if (!payload || !payload.to || payload.to.toLowerCase() !== currentNickname.toLowerCase()) return;
+          inviteStatus.set(payload.from.toLowerCase(), 'declined');
+          renderDialogsList();
+          searchStatus.style.color = '#ff3b30';
+          searchStatus.textContent = `@${payload.from} отклонил(а) приглашение`;
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await presenceChannel.track({ nickname: currentNickname, city: currentCity, showInSearch, clientId });
+          }
+        });
+    }
+
+    syncHomeUI();
+    ensurePresence();
+
+    // Анонимная авторизация Supabase Auth (выдаёт защищённый токен auth.uid())
+    let authUserId = null;
+    async function ensureAuth() {
+      try {
+        const { data: { session } } = await db.auth.getSession();
+        if (session && session.user) {
+          authUserId = session.user.id;
+          return;
+        }
+        const { data } = await db.auth.signInAnonymously();
+        if (data && data.user) authUserId = data.user.id;
+      } catch (_) { }
+    }
+
+    // Постоянный ID устройства (localStorage) и запись/обновление в таблице users
+    let deviceId = localStorage.getItem('anonchat_device_id');
+    if (!deviceId) {
+      deviceId = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 10);
+      localStorage.setItem('anonchat_device_id', deviceId);
+    }
+
+    async function logUserSession() {
+      try {
+        await ensureAuth();
+        let ip = null;
+        try {
+          const res = await fetch('https://api.ipify.org?format=json');
+          const data = await res.json();
+          ip = data.ip || null;
+        } catch (_) { }
+
+        await db.from('users').upsert([{
+          device_id: deviceId,
+          auth_uid: authUserId,
+          nickname: currentNickname,
+          city: currentCity || null,
+          ip: ip,
+          user_agent: navigator.userAgent,
+          platform: navigator.platform || null,
+          language: navigator.language || null,
+          screen: `${window.screen.width}x${window.screen.height}`
+        }], { onConflict: 'device_id' });
+      } catch (_) { }
+    }
+    logUserSession();
+
+    document.getElementById('menuEditProfileBtn').addEventListener('click', () => {
+      nicknameInput.value = currentNickname;
+      cityInput.value = currentCity;
+      document.getElementById('notifySoundToggle').checked = notifySoundEnabled;
+      document.getElementById('notifyBrowserToggle').checked = notifyBrowserEnabled;
+      document.getElementById('darkThemeToggle').checked = darkThemeEnabled;
+      document.getElementById('blockAudioCallsToggle').checked = blockAudioCalls;
+      document.getElementById('blockVideoCallsToggle').checked = blockVideoCalls;
+      document.getElementById('showInSearchToggle').checked = showInSearch;
+      document.getElementById('panicModeToggle').checked = panicModeEnabled;
+      document.getElementById('panicExitDigit').value = panicExitDigit;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('appNameInput').value = currentAppName;
+      homeScreen.style.display = 'none';
+      loginScreen.style.display = 'block';
+      nicknameInput.focus();
+    });
+
+    document.getElementById('notifyBrowserToggle').addEventListener('change', async (e) => {
+      if (e.target.checked && 'Notification' in window && Notification.permission === 'default') {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') e.target.checked = false;
+      }
+    });
+
+    const tabDialogsBtn = document.getElementById('tabDialogsBtn');
+    const tabOnlineBtn = document.getElementById('tabOnlineBtn');
+    const tabGalleryBtn = document.getElementById('tabGalleryBtn');
+    const tabDialogsPanel = document.getElementById('tabDialogsPanel');
+    const tabOnlinePanel = document.getElementById('tabOnlinePanel');
+    const tabGalleryPanel = document.getElementById('tabGalleryPanel');
+
+    function setActiveTab(tab) {
+      [tabDialogsBtn, tabOnlineBtn, tabGalleryBtn].forEach(b => b.classList.remove('active'));
+      [tabDialogsPanel, tabOnlinePanel, tabGalleryPanel].forEach(p => p.style.display = 'none');
+      if (tab === 'dialogs') {
+        tabDialogsBtn.classList.add('active');
+        tabDialogsPanel.style.display = 'block';
+      } else if (tab === 'online') {
+        tabOnlineBtn.classList.add('active');
+        tabOnlinePanel.style.display = 'block';
+        renderDialogsList();
+      } else {
+        tabGalleryBtn.classList.add('active');
+        tabGalleryPanel.style.display = 'block';
+        renderProfileGallery();
+      }
+    }
+
+    tabDialogsBtn.addEventListener('click', () => setActiveTab('dialogs'));
+    tabOnlineBtn.addEventListener('click', () => setActiveTab('online'));
+    tabGalleryBtn.addEventListener('click', () => setActiveTab('gallery'));
+
+    document.querySelectorAll('#tabOnlinePanel .filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tabOnlinePanel .filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderDialogsList();
+      });
+    });
+    partnerInput.addEventListener('input', renderDialogsList);
+
+    document.getElementById('guideBtn').addEventListener('click', () => {
+      homeScreen.style.display = 'none';
+      document.getElementById('guideScreen').style.display = 'block';
+    });
+    document.getElementById('guideBackBtn').addEventListener('click', () => {
+      document.getElementById('guideScreen').style.display = 'none';
+      homeScreen.style.display = 'block';
+    });
+
+    document.getElementById('profileBackBtn').addEventListener('click', () => {
+      loginScreen.style.display = 'none';
+      homeScreen.style.display = 'block';
+    });
+
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+      if (!confirm('Удалить все локальные данные (ник, историю, галерею, PIN)?')) return;
+      sessionStorage.clear();
+      localStorage.clear();
+      location.reload();
+    });
+
+    function showSavedToast() {
+      let toast = document.getElementById('settingsSavedToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'settingsSavedToast';
+        toast.textContent = 'Сохранено ✓';
+        Object.assign(toast.style, {
+          position: 'fixed',
+          bottom: '84px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: 'rgba(28, 28, 30, 0.88)',
+          color: '#fff',
+          padding: '8px 16px',
+          borderRadius: '20px',
+          fontSize: '13px',
+          fontWeight: '500',
+          zIndex: '9999',
+          pointerEvents: 'none',
+          opacity: '0',
+          transition: 'opacity 0.2s ease'
+        });
+        document.body.appendChild(toast);
+      }
+      toast.style.opacity = '1';
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1500);
+    }
+
+    function updateNetworkStatus() {
+      let banner = document.getElementById('networkStatusBanner');
+      if (!navigator.onLine) {
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.id = 'networkStatusBanner';
+          banner.textContent = 'Нет подключения к сети';
+          Object.assign(banner.style, {
+            position: 'fixed',
+            top: '0',
+            left: '0',
+            right: '0',
+            background: '#ff3b30',
+            color: '#fff',
+            textAlign: 'center',
+            padding: '6px 12px',
+            fontSize: '13px',
+            fontWeight: '600',
+            zIndex: '10000'
+          });
+          document.body.appendChild(banner);
+        }
+        banner.style.display = 'block';
+      } else if (banner) {
+        banner.style.display = 'none';
+      }
+    }
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    updateNetworkStatus();
+
+    window.addEventListener('beforeunload', (e) => {
+      if (typeof peerConn !== 'undefined' && peerConn) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    // Автосохранение всех настроек при изменении
+    async function autoSaveSettings() {
+      const cleanNick = nicknameInput.value.trim();
+      if (cleanNick && cleanNick.toLowerCase() !== currentNickname.toLowerCase() && presenceChannel) {
+        const state = presenceChannel.presenceState();
+        const taken = Object.values(state).some(entries =>
+          entries.some(e => e.nickname && e.nickname.toLowerCase() === cleanNick.toLowerCase())
+        );
+        if (taken) {
+          alert(`Никнейм @${cleanNick} уже занят в сети`);
+          nicknameInput.value = currentNickname;
+          return;
+        }
+      }
+      if (cleanNick) currentNickname = cleanNick;
+      currentCity = cityInput.value.trim();
+      notifySoundEnabled = document.getElementById('notifySoundToggle').checked;
+      notifyBrowserEnabled = document.getElementById('notifyBrowserToggle').checked;
+      darkThemeEnabled = document.getElementById('darkThemeToggle').checked;
+      blockAudioCalls = document.getElementById('blockAudioCallsToggle').checked;
+      blockVideoCalls = document.getElementById('blockVideoCallsToggle').checked;
+      showInSearch = document.getElementById('showInSearchToggle').checked;
+      panicModeEnabled = document.getElementById('panicModeToggle').checked;
+      panicExitDigit = document.getElementById('panicExitDigit').value || '0';
+      const rawPin = document.getElementById('pinInput').value.trim();
+      pinHash = rawPin ? await hashPin(rawPin) : '';
+      currentAppName = document.getElementById('appNameInput').value.trim() || 'Figax';
+
+      localStorage.setItem('chat_nickname', currentNickname);
+      localStorage.setItem('chat_city', currentCity);
+      localStorage.setItem('notify_sound', String(notifySoundEnabled));
+      localStorage.setItem('notify_browser', String(notifyBrowserEnabled));
+      localStorage.setItem('dark_theme', String(darkThemeEnabled));
+      localStorage.setItem('block_audio_calls', String(blockAudioCalls));
+      localStorage.setItem('block_video_calls', String(blockVideoCalls));
+      localStorage.setItem('show_in_search', String(showInSearch));
+      localStorage.setItem('panic_mode', String(panicModeEnabled));
+      localStorage.setItem('panic_exit_digit', panicExitDigit);
+      localStorage.setItem('chat_pin_hash', pinHash);
+      localStorage.setItem('chat_app_name', currentAppName);
+
+      document.body.classList.toggle('dark', darkThemeEnabled);
+      syncHomeUI();
+      updatePWAManifest();
+
+      // 8 иконок в стиле мессенджеров и утилит (без эмодзи)
+      renderPresetAppIcons();
+      if (presenceChannel) {
+        await presenceChannel.track({ nickname: currentNickname, city: currentCity, showInSearch, clientId });
+      }
+      logUserSession();
+      showSavedToast();
+    }
+
+    ['notifySoundToggle', 'notifyBrowserToggle', 'blockAudioCallsToggle', 'blockVideoCallsToggle', 'showInSearchToggle', 'panicModeToggle', 'panicExitDigit', 'darkThemeToggle'].forEach(id => {
+      document.getElementById(id).addEventListener('change', autoSaveSettings);
+    });
+    ['nicknameInput', 'cityInput', 'pinInput', 'appNameInput'].forEach(id => {
+      document.getElementById(id).addEventListener('change', autoSaveSettings);
+    });
+
+    // Смена ника по клику на бейдж в чате
+    const nickBadgeEl = document.getElementById('currentNickBadge');
+    if (nickBadgeEl) nickBadgeEl.addEventListener('click', () => {
+      if (roomChannel) {
+        db.removeChannel(roomChannel);
+        roomChannel = null;
+      }
+      currentPartner = null;
+      chatScreen.style.display = 'none';
+      nicknameInput.value = currentNickname;
+      loginScreen.style.display = 'block';
+    });
+
+    // Поиск собеседника и запуск личного чата
+
+    async function logAction(action, details = {}) {
+      try {
+        if (!db) return;
+        await db.from('action_logs').insert([{
+          nickname: currentNickname || null,
+          action,
+          details,
+          created_at: new Date().toISOString()
+        }]);
+      } catch (_) {}
+    }
