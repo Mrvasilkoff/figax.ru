@@ -6,9 +6,35 @@
     function addMyDialog(nick) {
       if (!myDialogs.some(d => d.toLowerCase() === nick.toLowerCase())) {
         myDialogs.unshift(nick);
-        sessionStorage.setItem('my_dialogs', JSON.stringify(myDialogs));
+        const serialized = JSON.stringify(myDialogs);
+        localStorage.setItem('my_dialogs', serialized);
+        sessionStorage.setItem('my_dialogs', serialized);
       }
       renderMyDialogs();
+    }
+
+    async function loadMyDialogsFromDb() {
+      try {
+        if (!db || typeof db.rpc !== 'function') return;
+        const { data, error } = await db.rpc('get_my_dialogs');
+        if (error || !Array.isArray(data)) return;
+        let changed = false;
+        for (const row of data) {
+          const nick = row && row.nickname;
+          if (!nick || nick.toLowerCase() === currentNickname.toLowerCase()) continue;
+          if (blockedUsers.some(b => b.toLowerCase() === nick.toLowerCase())) continue;
+          if (!myDialogs.some(d => d.toLowerCase() === nick.toLowerCase())) {
+            myDialogs.push(nick);
+            changed = true;
+          }
+        }
+        if (changed) {
+          const serialized = JSON.stringify(myDialogs);
+          localStorage.setItem('my_dialogs', serialized);
+          sessionStorage.setItem('my_dialogs', serialized);
+          renderMyDialogs();
+        }
+      } catch (_) { }
     }
 
     function renderMyDialogs() {
@@ -266,6 +292,7 @@
     }
     logUserSession().then(() => {
       if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
+      if (typeof loadMyDialogsFromDb === 'function') loadMyDialogsFromDb();
       if (notifyBrowserEnabled && typeof syncPushSubscription === 'function') {
         syncPushSubscription(true);
       }

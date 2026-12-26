@@ -100,7 +100,7 @@
     let localStream = null;
     const inviteStatus = new Map();
     const unreadByUser = new Map();
-    let myDialogs = JSON.parse(sessionStorage.getItem('my_dialogs') || '[]');
+    let myDialogs = JSON.parse(localStorage.getItem('my_dialogs') || sessionStorage.getItem('my_dialogs') || '[]');
     let myGallery = JSON.parse(sessionStorage.getItem('my_gallery') || '[]');
     let blockedUsers = JSON.parse(sessionStorage.getItem('blocked_users') || '[]');
     const baseTitle = document.title;

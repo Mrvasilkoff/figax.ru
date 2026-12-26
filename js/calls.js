@@ -122,7 +122,9 @@
       const rn = getActiveRoomKey();
       sessionStorage.removeItem('hist_' + rn);
       myDialogs = myDialogs.filter(d => d.toLowerCase() !== currentPartner.toLowerCase());
-      sessionStorage.setItem('my_dialogs', JSON.stringify(myDialogs));
+      const serialized = JSON.stringify(myDialogs);
+      localStorage.setItem('my_dialogs', serialized);
+      sessionStorage.setItem('my_dialogs', serialized);
       renderMyDialogs();
       document.getElementById('backToSearchBtn').click();
     });
