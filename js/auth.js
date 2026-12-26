@@ -120,16 +120,31 @@
       }
     }
 
-    function ensurePresence() {
-      if (presenceChannel) return;
-      presenceChannel = db.channel('online-users', {
-        config: { presence: { key: currentNickname.toLowerCase() } }
+    let inboxChannel = null;
+    let inboxNick = '';
+
+    function sendInboxSignal(toNick, event, payload) {
+      if (!db || !toNick) return;
+      const ch = db.channel('inbox:' + toNick.toLowerCase());
+      ch.subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          ch.send({ type: 'broadcast', event, payload }).finally(() => {
+            setTimeout(() => { try { db.removeChannel(ch); } catch (_) {} }, 500);
+          });
+        }
       });
-      presenceChannel
-        .on('presence', { event: 'sync' }, () => {
-          updatePartnerStatus();
-          renderDialogsList();
-        })
+    }
+
+    function ensureInbox() {
+      const targetNick = currentNickname.toLowerCase();
+      if (inboxChannel && inboxNick === targetNick) return;
+      if (inboxChannel) {
+        try { db.removeChannel(inboxChannel); } catch (_) {}
+        inboxChannel = null;
+      }
+      inboxNick = targetNick;
+      inboxChannel = db.channel('inbox:' + targetNick);
+      inboxChannel
         .on('broadcast', { event: 'chat_invite' }, ({ payload }) => {
           if (!payload || !payload.to || payload.to.toLowerCase() !== currentNickname.toLowerCase()) return;
           if (blockedUsers.some(b => b.toLowerCase() === payload.from.toLowerCase())) return;
@@ -143,20 +158,12 @@
           }
           document.getElementById('inviteAcceptBtn').onclick = () => {
             toast.style.display = 'none';
-            presenceChannel.send({
-              type: 'broadcast',
-              event: 'chat_accept',
-              payload: { from: currentNickname, to: payload.from }
-            });
+            sendInboxSignal(payload.from, 'chat_accept', { from: currentNickname, to: payload.from });
             startPrivateChat(payload.from);
           };
           document.getElementById('inviteDeclineBtn').onclick = () => {
             toast.style.display = 'none';
-            presenceChannel.send({
-              type: 'broadcast',
-              event: 'chat_decline',
-              payload: { from: currentNickname, to: payload.from }
-            });
+            sendInboxSignal(payload.from, 'chat_decline', { from: currentNickname, to: payload.from });
           };
         })
         .on('broadcast', { event: 'chat_accept' }, ({ payload }) => {
@@ -172,6 +179,20 @@
           renderDialogsList();
           searchStatus.style.color = '#ff3b30';
           searchStatus.textContent = `@${payload.from} отклонил(а) приглашение`;
+        })
+        .subscribe();
+    }
+
+    function ensurePresence() {
+      ensureInbox();
+      if (presenceChannel) return;
+      presenceChannel = db.channel('online-users', {
+        config: { presence: { key: currentNickname.toLowerCase() } }
+      });
+      presenceChannel
+        .on('presence', { event: 'sync' }, () => {
+          updatePartnerStatus();
+          renderDialogsList();
         })
         .subscribe(async (status) => {
           if (status === 'SUBSCRIBED') {
@@ -467,6 +488,7 @@
       if (presenceChannel) {
         await presenceChannel.track({ nickname: currentNickname, city: currentCity, showInSearch, clientId });
       }
+      ensureInbox();
       logUserSession();
       if (typeof syncPushSubscription === 'function') {
         syncPushSubscription(notifyBrowserEnabled);

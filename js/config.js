@@ -427,12 +427,8 @@
             startPrivateChat(u.nickname);
             return;
           }
-          if (presenceChannel) {
-            presenceChannel.send({
-              type: 'broadcast',
-              event: 'chat_invite',
-              payload: { from: currentNickname, to: u.nickname }
-            });
+          if (typeof sendInboxSignal === 'function') {
+            sendInboxSignal(u.nickname, 'chat_invite', { from: currentNickname, to: u.nickname });
           }
           inviteStatus.set(u.nickname.toLowerCase(), 'pending');
           renderDialogsList();

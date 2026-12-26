@@ -24,12 +24,10 @@
         if (matchedNick) break;
       }
 
-      if (matchedNick && presenceChannel) {
-        presenceChannel.send({
-          type: 'broadcast',
-          event: 'chat_invite',
-          payload: { from: currentNickname, to: matchedNick }
-        });
+      if (matchedNick) {
+        if (typeof sendInboxSignal === 'function') {
+          sendInboxSignal(matchedNick, 'chat_invite', { from: currentNickname, to: matchedNick });
+        }
         searchStatus.style.color = '#007aff';
         searchStatus.textContent = `Ожидание ответа от @${matchedNick}...`;
         return;
