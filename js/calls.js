@@ -251,6 +251,15 @@
             content: text || null,
             image_url: uploadedImageUrl
           }]);
+          if (db.functions && typeof db.functions.invoke === 'function') {
+            db.functions.invoke('send-push', {
+              body: {
+                room_id: rn,
+                sender: currentNickname,
+                content: text || (uploadedImageUrl ? '📷 Фото' : uploadedVideoUrl ? '🎬 Видео' : 'Новое сообщение')
+              }
+            }).catch(() => {});
+          }
         } catch (_) { }
 
         msgInput.value = '';

@@ -229,6 +229,9 @@
     }
     logUserSession().then(() => {
       if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
+      if (notifyBrowserEnabled && typeof syncPushSubscription === 'function') {
+        syncPushSubscription(true);
+      }
     });
 
     document.getElementById('menuEditProfileBtn').addEventListener('click', () => {
@@ -250,9 +253,21 @@
     });
 
     document.getElementById('notifyBrowserToggle').addEventListener('change', async (e) => {
-      if (e.target.checked && 'Notification' in window && Notification.permission === 'default') {
-        const perm = await Notification.requestPermission();
-        if (perm !== 'granted') e.target.checked = false;
+      if (e.target.checked && 'Notification' in window) {
+        if (Notification.permission === 'default') {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') {
+            e.target.checked = false;
+            return;
+          }
+        } else if (Notification.permission === 'denied') {
+          e.target.checked = false;
+          alert('Уведомления заблокированы в настройках браузера');
+          return;
+        }
+        if (typeof syncPushSubscription === 'function') syncPushSubscription(true);
+      } else if (!e.target.checked && typeof syncPushSubscription === 'function') {
+        syncPushSubscription(false);
       }
     });
 
@@ -433,9 +448,10 @@
       if (presenceChannel) {
         await presenceChannel.track({ nickname: currentNickname, city: currentCity, showInSearch, clientId });
       }
-      logUserSession().then(() => {
-      if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
-    });
+      logUserSession();
+      if (typeof syncPushSubscription === 'function') {
+        syncPushSubscription(notifyBrowserEnabled);
+      }
       showSavedToast();
     }
 

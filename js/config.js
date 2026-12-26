@@ -184,6 +184,53 @@
       }
     }
 
+    const VAPID_PUBLIC_KEY = 'BEfpZgz_67b4p_1sMAmVvFnbMxWhIcjAyFUirLNhqZ_jiOt2kCxVGJO92G_ScaVHZS1EUDHkeRK2o6mvvBLMcHc';
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    }
+
+    async function syncPushSubscription(enable = true) {
+      try {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+        if (!db || typeof db.from !== 'function') return;
+        const reg = await navigator.serviceWorker.ready;
+        if (!reg || !reg.pushManager) return;
+
+        let sub = await reg.pushManager.getSubscription();
+        if (!enable) {
+          if (sub) {
+            const ep = sub.endpoint;
+            await sub.unsubscribe();
+            await db.from('push_subscriptions').delete().eq('endpoint', ep);
+          }
+          return;
+        }
+
+        if (Notification.permission !== 'granted') return;
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        }
+        const json = sub.toJSON();
+        if (!json || !json.endpoint || !json.keys) return;
+        await db.from('push_subscriptions').upsert([{
+          nickname: currentNickname,
+          endpoint: json.endpoint,
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth,
+          updated_at: new Date().toISOString()
+        }], { onConflict: 'endpoint' });
+      } catch (_) { }
+    }
+
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && unreadCount > 0) {
         unreadCount = 0;
