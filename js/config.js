@@ -258,6 +258,32 @@
       return '';
     }
 
+    function checkVideoDuration(file, maxSec = 30) {
+      return new Promise((resolve) => {
+        if (!file || !file.type || !file.type.startsWith('video/')) {
+          resolve(true);
+          return;
+        }
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        const url = URL.createObjectURL(file);
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          URL.revokeObjectURL(url);
+          resolve(ok);
+        };
+        video.onloadedmetadata = () => {
+          const dur = video.duration;
+          done(!Number.isFinite(dur) || dur <= maxSec);
+        };
+        video.onerror = () => done(true);
+        setTimeout(() => done(true), 3000);
+        video.src = url;
+      });
+    }
+
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && unreadCount > 0) {
         unreadCount = 0;

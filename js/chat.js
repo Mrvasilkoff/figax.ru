@@ -346,6 +346,11 @@
         e.target.value = '';
         return;
       }
+      if (isVideo && typeof checkVideoDuration === 'function' && !(await checkVideoDuration(file, 30))) {
+        alert('Максимальная длительность видео — 30 секунд');
+        e.target.value = '';
+        return;
+      }
       btn.disabled = true;
       btn.textContent = 'Загрузка...';
       const grid = document.getElementById('profileGalleryGrid');
@@ -444,13 +449,18 @@
       }
     });
 
-    fileInput.addEventListener('change', (e) => {
+    fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const isVideo = file.type.startsWith('video/');
       const maxSize = isVideo ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
       if (file.size > maxSize) {
         alert(isVideo ? 'Максимальный размер видео — 25 МБ' : 'Максимальный размер фото — 5 МБ');
+        fileInput.value = '';
+        return;
+      }
+      if (isVideo && typeof checkVideoDuration === 'function' && !(await checkVideoDuration(file, 30))) {
+        alert('Максимальная длительность видео — 30 секунд');
         fileInput.value = '';
         return;
       }

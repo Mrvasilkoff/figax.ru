@@ -202,7 +202,7 @@
             mediaRecorder.stop();
             voiceBtn.classList.remove('recording');
           }
-        }, 60 * 1000);
+        }, 30 * 1000);
       } catch (err) {
         alert('Нет доступа к микрофону: ' + err.message);
       }
