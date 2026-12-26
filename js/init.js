@@ -83,8 +83,24 @@
       });
     });
 
+    let lastTouchAt = 0;
+    function touchLastSeen(force = false) {
+      try {
+        const now = Date.now();
+        if (!force && now - lastTouchAt < 45000) return;
+        lastTouchAt = now;
+        if (db && typeof db.rpc === 'function') {
+          db.rpc('touch_last_seen').then(() => {}, () => {});
+        }
+      } catch (_) {}
+    }
+
     // Авто-переподключение Realtime при возврате из фона (актуально для PWA на iOS)
     function reconnectRealtimeOnResume() {
+      if (document.visibilityState === 'hidden') {
+        touchLastSeen(true);
+        return;
+      }
       if (document.visibilityState && document.visibilityState !== 'visible') return;
       try {
         if (db && db.realtime && typeof db.realtime.connect === 'function') {
@@ -93,10 +109,16 @@
         if (typeof ensurePresence === 'function') {
           ensurePresence();
         }
+        touchLastSeen();
+        if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
       } catch (e) {}
     }
     document.addEventListener('visibilitychange', reconnectRealtimeOnResume);
     window.addEventListener('online', reconnectRealtimeOnResume);
+    window.addEventListener('pagehide', () => touchLastSeen(true));
+    setInterval(() => {
+      if (!document.hidden) touchLastSeen();
+    }, 60000);
 
     // Настройка размытия фото в чате
     const blurPhotosToggle = document.getElementById('blurPhotosToggle');

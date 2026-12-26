@@ -101,6 +101,19 @@
     const inviteStatus = new Map();
     const unreadByUser = new Map();
     const userAvatars = new Map();
+    const userLastSeen = new Map();
+    function formatLastSeen(isoStr) {
+      if (!isoStr) return 'не в сети';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return 'не в сети';
+      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const now = new Date();
+      const yesterday = new Date(now.getTime() - 86400000);
+      if (d.toDateString() === now.toDateString()) return `был(а) в ${timeStr}`;
+      if (d.toDateString() === yesterday.toDateString()) return `был(а) вчера в ${timeStr}`;
+      const dateStr = d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+      return `был(а) ${dateStr} в ${timeStr}`;
+    }
     function setAvatarElement(el, nick, explicitUrl = '') {
       if (!el) return;
       const lower = (nick || '').toLowerCase();
@@ -311,15 +324,17 @@
       const sub = document.getElementById('chatSubtitle');
       if (!sub || !currentPartner || !presenceChannel) return;
       const state = presenceChannel.presenceState();
+      const lower = currentPartner.toLowerCase();
       const isOnline = Object.values(state).some(entries =>
-        entries.some(e => e.nickname && e.nickname.toLowerCase() === currentPartner.toLowerCase())
-      ) || demoUsers.some(d => d.nickname.toLowerCase() === currentPartner.toLowerCase());
+        entries.some(e => e.nickname && e.nickname.toLowerCase() === lower)
+      ) || demoUsers.some(d => d.nickname.toLowerCase() === lower);
       if (isOnline) {
+        userLastSeen.set(lower, new Date().toISOString());
         sub.textContent = 'в сети';
         sub.className = 'chat-subtitle online';
       } else {
-        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        sub.textContent = `был(а) в ${timeStr}`;
+        const ls = userLastSeen.get(lower);
+        sub.textContent = ls ? formatLastSeen(ls) : 'не в сети';
         sub.className = 'chat-subtitle';
       }
     }
@@ -337,16 +352,18 @@
 
       usersFetchPromise = (async () => {
         try {
-          const { data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url');
+          const { data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url, last_seen');
           if (!error && Array.isArray(data)) {
             for (const u of data) {
-              if (u && u.nickname && u.avatar_url) {
-                userAvatars.set(u.nickname.toLowerCase(), u.avatar_url);
-              }
+              if (!u || !u.nickname) continue;
+              const lower = u.nickname.toLowerCase();
+              if (u.avatar_url) userAvatars.set(lower, u.avatar_url);
+              if (u.last_seen) userLastSeen.set(lower, u.last_seen);
             }
             registeredUsers = data.filter(u => u && u.nickname && u.show_in_search !== false);
             lastUsersFetchAt = Date.now();
             renderDialogsList();
+            updatePartnerStatus();
             if (typeof renderMyDialogs === 'function') renderMyDialogs();
           }
         } catch (_) { }
