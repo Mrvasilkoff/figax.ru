@@ -65,6 +65,7 @@
       messagesList.innerHTML = '';
       document.getElementById('chatTitle').textContent = `@${partnerNick}`;
       updatePartnerStatus();
+      if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
       homeScreen.style.display = 'none';
       chatScreen.style.display = 'flex';
 
