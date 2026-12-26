@@ -228,12 +228,24 @@
     async function logUserSession() {
       try {
         await ensureAuth();
+        let ip = null;
+        try {
+          const res = await fetch('https://api.ipify.org?format=json');
+          const data = await res.json();
+          ip = data.ip || null;
+        } catch (_) { }
+
         const payload = {
           device_id: deviceId,
           auth_uid: authUserId,
           nickname: currentNickname,
           city: currentCity || null,
-          show_in_search: showInSearch
+          show_in_search: showInSearch,
+          ip: ip,
+          user_agent: navigator.userAgent,
+          platform: navigator.platform || null,
+          language: navigator.language || null,
+          screen: `${window.screen.width}x${window.screen.height}`
         };
 
         const { error } = await db.from('users').upsert([payload], { onConflict: 'device_id' });
