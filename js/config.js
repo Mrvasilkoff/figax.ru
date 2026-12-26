@@ -268,9 +268,9 @@
 
       usersFetchPromise = (async () => {
         try {
-          const { data, error } = await db.from('users').select('nickname, city');
+          const { data, error } = await db.from('users').select('nickname, city, show_in_search');
           if (!error && Array.isArray(data)) {
-            registeredUsers = data.filter(u => u && u.nickname);
+            registeredUsers = data.filter(u => u && u.nickname && u.show_in_search !== false);
             lastUsersFetchAt = Date.now();
             renderDialogsList();
           }
@@ -308,7 +308,7 @@
       }
 
       for (const reg of registeredUsers) {
-        if (!reg.nickname) continue;
+        if (!reg.nickname || reg.show_in_search === false) continue;
         const lower = reg.nickname.toLowerCase();
         if (lower === currentNickname.toLowerCase() || seen.has(lower) || hiddenFromSearch.has(lower)) continue;
         if (blockedUsers.some(b => b.toLowerCase() === lower)) continue;

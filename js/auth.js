@@ -219,6 +219,7 @@
           auth_uid: authUserId,
           nickname: currentNickname,
           city: currentCity || null,
+          show_in_search: showInSearch,
           ip: ip,
           user_agent: navigator.userAgent,
           platform: navigator.platform || null,
