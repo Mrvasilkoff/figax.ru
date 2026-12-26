@@ -401,6 +401,15 @@
     });
 
     function updatePartnerStatus() {
+      const headerAv = document.getElementById('chatHeaderAvatar');
+      if (headerAv) {
+        if (currentPartner) {
+          headerAv.style.display = 'flex';
+          setAvatarElement(headerAv, currentPartner);
+        } else {
+          headerAv.style.display = 'none';
+        }
+      }
       const sub = document.getElementById('chatSubtitle');
       if (!sub || !currentPartner || !presenceChannel) return;
       const state = presenceChannel.presenceState();
