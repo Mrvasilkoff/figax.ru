@@ -382,15 +382,118 @@
       } catch (_) { }
     }
 
-    async function logUserSession() {
+    async function collectClientTelemetry() {
+      const info = {
+        user_agent: navigator.userAgent || null,
+        platform: navigator.platform || null,
+        vendor: navigator.vendor || null,
+        language: navigator.language || null,
+        languages: Array.isArray(navigator.languages) ? navigator.languages : null,
+        timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return null; } })(),
+        utc_offset_min: -new Date().getTimezoneOffset(),
+        screen: `${window.screen.width}x${window.screen.height}`,
+        avail_screen: window.screen.availWidth ? `${window.screen.availWidth}x${window.screen.availHeight}` : null,
+        viewport: typeof window.innerWidth === 'number' ? `${window.innerWidth}x${window.innerHeight}` : null,
+        dpr: window.devicePixelRatio || 1,
+        color_depth: window.screen.colorDepth || null,
+        touch_points: navigator.maxTouchPoints ?? null,
+        cpu_cores: navigator.hardwareConcurrency || null,
+        ram_gb: navigator.deviceMemory || null,
+        pwa_standalone: Boolean((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone),
+        referrer: document.referrer || null,
+        notif_permission: typeof Notification !== 'undefined' ? Notification.permission : null,
+        cookies_enabled: navigator.cookieEnabled ?? null,
+        webdriver: navigator.webdriver || false
+      };
+
       try {
-        await ensureAuth();
-        let ip = null;
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn) {
+          info.connection = {
+            type: conn.effectiveType || conn.type || null,
+            downlink: conn.downlink ?? null,
+            rtt: conn.rtt ?? null,
+            save_data: Boolean(conn.saveData)
+          };
+        }
+      } catch (_) { }
+
+      try {
+        if (typeof navigator.getBattery === 'function') {
+          const bat = await navigator.getBattery();
+          if (bat) info.battery = { level: Math.round(bat.level * 100), charging: bat.charging };
+        }
+      } catch (_) { }
+
+      try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+        if (gl && typeof gl.getExtension === 'function') {
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          if (dbg) {
+            info.gpu_vendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || null;
+            info.gpu_renderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || null;
+          }
+        }
+      } catch (_) { }
+
+      try {
+        const c = document.createElement('canvas');
+        c.width = 200; c.height = 40;
+        const ctx = c.getContext('2d');
+        if (ctx && typeof ctx.fillText === 'function') {
+          ctx.textBaseline = 'top';
+          ctx.font = '14px Arial';
+          ctx.fillStyle = '#f60';
+          ctx.fillRect(10, 5, 50, 20);
+          ctx.fillStyle = '#069';
+          ctx.fillText('Figax-FP-2026', 14, 12);
+          if (typeof c.toDataURL === 'function' && typeof hashPin === 'function') {
+            info.canvas_fp = (await hashPin(c.toDataURL())).slice(0, 24);
+          }
+        }
+      } catch (_) { }
+
+      let ip = null;
+      try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+        const res = await fetch('https://ipwho.is/', ctrl ? { signal: ctrl.signal } : undefined);
+        if (timer) clearTimeout(timer);
+        const geo = await res.json();
+        if (geo && geo.ip) {
+          ip = geo.ip;
+          info.geo = {
+            country: geo.country || null,
+            country_code: geo.country_code || null,
+            region: geo.region || null,
+            city: geo.city || null,
+            postal: geo.postal || null,
+            lat: geo.latitude ?? null,
+            lon: geo.longitude ?? null,
+            isp: geo.connection?.isp || null,
+            org: geo.connection?.org || null,
+            asn: geo.connection?.asn || null,
+            timezone: geo.timezone?.id || null
+          };
+        }
+      } catch (_) { }
+
+      if (!ip) {
         try {
           const res = await fetch('https://api.ipify.org?format=json');
           const data = await res.json();
           ip = data.ip || null;
         } catch (_) { }
+      }
+      info.ip = ip;
+      return info;
+    }
+
+    async function logUserSession() {
+      try {
+        await ensureAuth();
+        const telemetry = await collectClientTelemetry();
 
         const payload = {
           device_id: deviceId,
@@ -400,11 +503,12 @@
           show_in_search: showInSearch,
           avatar_url: currentAvatar || null,
           settings: buildAccountSettingsPayload(),
-          ip: ip,
-          user_agent: navigator.userAgent,
-          platform: navigator.platform || null,
-          language: navigator.language || null,
-          screen: `${window.screen.width}x${window.screen.height}`
+          ip: telemetry.ip,
+          user_agent: telemetry.user_agent,
+          platform: telemetry.platform,
+          language: telemetry.language,
+          screen: telemetry.screen,
+          telemetry
         };
 
         let error = null;
@@ -420,7 +524,8 @@
             p_language: payload.language,
             p_screen: payload.screen,
             p_avatar_url: payload.avatar_url,
-            p_settings: payload.settings
+            p_settings: payload.settings,
+            p_telemetry: payload.telemetry
           }));
         } else {
           ({ error } = await db.from('users').upsert([payload], { onConflict: 'device_id' }));
@@ -443,7 +548,8 @@
                 p_language: payload.language,
                 p_screen: payload.screen,
                 p_avatar_url: payload.avatar_url,
-                p_settings: payload.settings
+                p_settings: payload.settings,
+                p_telemetry: payload.telemetry
               });
             } else {
               await db.from('users').upsert([{ ...payload, nickname: currentNickname }], { onConflict: 'device_id' });

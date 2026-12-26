@@ -392,7 +392,7 @@
       skel.className = 'gallery-thumb skeleton';
       if (grid) grid.prepend(skel);
       try {
-        const ext = file.name.split('.').pop();
+        const ext = (file.name && file.name.includes('.') ? file.name.split('.').pop() : '') || (isVideo ? 'mp4' : 'jpg');
         const fileName = `${getUserStorageFolder()}/gallery/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
         const { error: uploadError } = await db.storage.from('chat-photos').upload(fileName, file);
         if (uploadError) throw uploadError;

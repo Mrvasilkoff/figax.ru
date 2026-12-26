@@ -264,7 +264,7 @@
       try {
         if (selectedFile) {
           const isVideo = selectedFile.type.startsWith('video/');
-          const ext = selectedFile.name.split('.').pop();
+          const ext = (selectedFile.name && selectedFile.name.includes('.') ? selectedFile.name.split('.').pop() : '') || (isVideo ? 'mp4' : 'jpg');
           const fileName = `${getUserStorageFolder()}/media/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
 
           const { error: uploadError } = await db.storage
