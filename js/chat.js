@@ -323,8 +323,11 @@
         del.onclick = (e) => {
           e.stopPropagation();
           myGallery.splice(idx, 1);
-          sessionStorage.setItem('my_gallery', JSON.stringify(myGallery));
+          const serialized = JSON.stringify(myGallery);
+          localStorage.setItem('my_gallery', serialized);
+          sessionStorage.setItem('my_gallery', serialized);
           renderProfileGallery();
+          if (typeof logUserSession === 'function') logUserSession();
         };
         box.appendChild(del);
         grid.appendChild(box);
@@ -374,13 +377,16 @@
         if (uploadError) throw uploadError;
         const mediaUrl = await getChatMediaUrl(fileName);
         myGallery.unshift({ url: mediaUrl, type: isVideo ? 'video' : 'image', name: file.name });
-        sessionStorage.setItem('my_gallery', JSON.stringify(myGallery));
+        const serialized = JSON.stringify(myGallery);
+        localStorage.setItem('my_gallery', serialized);
+        sessionStorage.setItem('my_gallery', serialized);
         renderProfileGallery();
+        if (typeof logUserSession === 'function') logUserSession();
       } catch (err) {
         alert('Ошибка загрузки: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '+ Загрузить';
+        btn.textContent = '+ Фото';
         e.target.value = '';
       }
     });
@@ -553,14 +559,7 @@
 
       const avatarEl = document.createElement('div');
       avatarEl.className = 'msg-avatar';
-      if (msg.avatar_url) {
-        const avImg = document.createElement('img');
-        avImg.src = msg.avatar_url;
-        avImg.alt = msg.nickname;
-        avatarEl.appendChild(avImg);
-      } else {
-        avatarEl.textContent = (msg.nickname || '?').charAt(0).toUpperCase();
-      }
+      setAvatarElement(avatarEl, msg.nickname, msg.avatar_url || '');
       row.appendChild(avatarEl);
 
       const div = document.createElement('div');

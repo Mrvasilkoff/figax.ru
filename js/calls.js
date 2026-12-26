@@ -111,7 +111,10 @@
       if (!currentPartner) return;
       if (!blockedUsers.some(b => b.toLowerCase() === currentPartner.toLowerCase())) {
         blockedUsers.push(currentPartner);
-        sessionStorage.setItem('blocked_users', JSON.stringify(blockedUsers));
+        const serialized = JSON.stringify(blockedUsers);
+        localStorage.setItem('blocked_users', serialized);
+        sessionStorage.setItem('blocked_users', serialized);
+        if (typeof logUserSession === 'function') logUserSession();
       }
       document.getElementById('deleteDialogBtn').click();
       renderDialogsList();
@@ -135,6 +138,7 @@
         const row = {
           room_id: rn,
           nickname: currentNickname,
+          avatar_url: currentAvatar || null,
           content,
           image_url,
           video_url,

@@ -76,7 +76,7 @@
         item.className = 'dialog-item';
         const av = document.createElement('div');
         av.className = 'msg-avatar dialog-avatar';
-        av.textContent = nick.charAt(0).toUpperCase();
+        setAvatarElement(av, nick);
         item.appendChild(av);
         const info = document.createElement('div');
         info.className = 'dialog-info';
@@ -251,6 +251,116 @@
       localStorage.setItem('anonchat_device_id', deviceId);
     }
 
+    function buildAccountSettingsPayload() {
+      return {
+        notify_sound: notifySoundEnabled,
+        notify_browser: notifyBrowserEnabled,
+        dark_theme: darkThemeEnabled,
+        block_audio_calls: blockAudioCalls,
+        block_video_calls: blockVideoCalls,
+        show_in_search: showInSearch,
+        panic_mode: panicModeEnabled,
+        panic_exit_digit: panicExitDigit,
+        pin_hash: pinHash || '',
+        app_name: currentAppName,
+        app_icon: currentAppIcon || '',
+        blur_photos: localStorage.getItem('blur_photos') !== 'false',
+        blocked_users: blockedUsers,
+        gallery: myGallery
+      };
+    }
+
+    async function loadMyAccountFromDb() {
+      try {
+        await ensureAuth();
+        if (!db || typeof db.rpc !== 'function') return;
+        const { data, error } = await db.rpc('get_my_account');
+        if (error || !data) return;
+
+        if (data.nickname && (!localStorage.getItem('chat_nickname') || /^Аноним_/i.test(currentNickname))) {
+          currentNickname = data.nickname;
+          localStorage.setItem('chat_nickname', currentNickname);
+          sessionStorage.setItem('chat_nickname', currentNickname);
+        }
+        if (data.city && !localStorage.getItem('chat_city')) {
+          currentCity = data.city;
+          localStorage.setItem('chat_city', currentCity);
+        }
+        if (typeof data.show_in_search === 'boolean' && localStorage.getItem('show_in_search') === null) {
+          showInSearch = data.show_in_search;
+          localStorage.setItem('show_in_search', String(showInSearch));
+        }
+        if (data.avatar_url && !currentAvatar) {
+          currentAvatar = data.avatar_url;
+          localStorage.setItem('chat_avatar', currentAvatar);
+          sessionStorage.setItem('chat_avatar', currentAvatar);
+          const avPrev = document.getElementById('avatarPreview');
+          if (avPrev) setImgContent(avPrev, currentAvatar, 'avatar');
+        }
+        const s = data.settings || {};
+        if (typeof s.notify_sound === 'boolean' && localStorage.getItem('notify_sound') === null) {
+          notifySoundEnabled = s.notify_sound;
+          localStorage.setItem('notify_sound', String(notifySoundEnabled));
+        }
+        if (typeof s.notify_browser === 'boolean' && localStorage.getItem('notify_browser') === null) {
+          notifyBrowserEnabled = s.notify_browser;
+          localStorage.setItem('notify_browser', String(notifyBrowserEnabled));
+        }
+        if (typeof s.dark_theme === 'boolean' && localStorage.getItem('dark_theme') === null) {
+          darkThemeEnabled = s.dark_theme;
+          localStorage.setItem('dark_theme', String(darkThemeEnabled));
+          document.body.classList.toggle('dark', darkThemeEnabled);
+        }
+        if (typeof s.block_audio_calls === 'boolean' && localStorage.getItem('block_audio_calls') === null) {
+          blockAudioCalls = s.block_audio_calls;
+          localStorage.setItem('block_audio_calls', String(blockAudioCalls));
+        }
+        if (typeof s.block_video_calls === 'boolean' && localStorage.getItem('block_video_calls') === null) {
+          blockVideoCalls = s.block_video_calls;
+          localStorage.setItem('block_video_calls', String(blockVideoCalls));
+        }
+        if (typeof s.panic_mode === 'boolean' && localStorage.getItem('panic_mode') === null) {
+          panicModeEnabled = s.panic_mode;
+          localStorage.setItem('panic_mode', String(panicModeEnabled));
+        }
+        if (s.panic_exit_digit && localStorage.getItem('panic_exit_digit') === null) {
+          panicExitDigit = s.panic_exit_digit;
+          localStorage.setItem('panic_exit_digit', panicExitDigit);
+        }
+        if (s.pin_hash && localStorage.getItem('chat_pin_hash') === null) {
+          pinHash = s.pin_hash;
+          localStorage.setItem('chat_pin_hash', pinHash);
+        }
+        if (s.app_name && localStorage.getItem('chat_app_name') === null) {
+          currentAppName = s.app_name;
+          localStorage.setItem('chat_app_name', currentAppName);
+        }
+        if (s.app_icon && !currentAppIcon) {
+          currentAppIcon = s.app_icon;
+          localStorage.setItem('chat_app_icon', currentAppIcon);
+          const appPrev = document.getElementById('appIconPreview');
+          if (appPrev) setImgContent(appPrev, currentAppIcon, 'icon');
+          if (typeof updatePWAManifest === 'function') updatePWAManifest();
+        }
+        if (typeof s.blur_photos === 'boolean' && localStorage.getItem('blur_photos') === null) {
+          localStorage.setItem('blur_photos', s.blur_photos ? 'true' : 'false');
+          const blurEl = document.getElementById('blurPhotosToggle');
+          if (blurEl) blurEl.checked = s.blur_photos;
+        }
+        if (Array.isArray(s.blocked_users) && blockedUsers.length === 0 && s.blocked_users.length > 0) {
+          blockedUsers = s.blocked_users;
+          localStorage.setItem('blocked_users', JSON.stringify(blockedUsers));
+        }
+        if (Array.isArray(s.gallery) && myGallery.length === 0 && s.gallery.length > 0) {
+          myGallery = s.gallery;
+          localStorage.setItem('my_gallery', JSON.stringify(myGallery));
+          if (typeof renderProfileGallery === 'function') renderProfileGallery();
+        }
+        syncHomeUI();
+        renderMyDialogs();
+      } catch (_) { }
+    }
+
     async function logUserSession() {
       try {
         await ensureAuth();
@@ -267,6 +377,8 @@
           nickname: currentNickname,
           city: currentCity || null,
           show_in_search: showInSearch,
+          avatar_url: currentAvatar || null,
+          settings: buildAccountSettingsPayload(),
           ip: ip,
           user_agent: navigator.userAgent,
           platform: navigator.platform || null,
@@ -285,7 +397,9 @@
             p_user_agent: payload.user_agent,
             p_platform: payload.platform,
             p_language: payload.language,
-            p_screen: payload.screen
+            p_screen: payload.screen,
+            p_avatar_url: payload.avatar_url,
+            p_settings: payload.settings
           }));
         } else {
           ({ error } = await db.from('users').upsert([payload], { onConflict: 'device_id' }));
@@ -306,7 +420,9 @@
                 p_user_agent: payload.user_agent,
                 p_platform: payload.platform,
                 p_language: payload.language,
-                p_screen: payload.screen
+                p_screen: payload.screen,
+                p_avatar_url: payload.avatar_url,
+                p_settings: payload.settings
               });
             } else {
               await db.from('users').upsert([{ ...payload, nickname: currentNickname }], { onConflict: 'device_id' });
@@ -315,7 +431,7 @@
         }
       } catch (_) { }
     }
-    logUserSession().then(() => {
+    loadMyAccountFromDb().then(() => logUserSession()).then(() => {
       if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
       if (typeof loadMyDialogsFromDb === 'function') loadMyDialogsFromDb();
       if (notifyBrowserEnabled && typeof syncPushSubscription === 'function') {

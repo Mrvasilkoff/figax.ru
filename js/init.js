@@ -108,5 +108,6 @@
         document.querySelectorAll('.protected-photo').forEach((el) => {
           el.classList.toggle('revealed', !enabled);
         });
+        if (typeof logUserSession === 'function') logUserSession();
       });
     }

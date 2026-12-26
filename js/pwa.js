@@ -284,6 +284,7 @@
           setImgContent(appIconPreview, currentAppIcon, 'icon');
           updatePWAManifest();
           syncHomeUI();
+          if (typeof logUserSession === 'function') logUserSession();
           if (appIconModal && appIconModal.open) appIconModal.close();
         };
         presetAppBox.appendChild(btn);
@@ -311,6 +312,7 @@
           setImgContent(appIconPreview, currentAppIcon, 'icon');
           updatePWAManifest();
           syncHomeUI();
+          if (typeof logUserSession === 'function') logUserSession();
           if (appIconModal && appIconModal.open) appIconModal.close();
 
     document.getElementById('appNameInput').addEventListener('input', (e) => {
@@ -331,6 +333,19 @@
 
     // 8 иконок в стиле мессенджеров и утилит (без эмодзи)
       renderPresetAppIcons();
+
+    function saveSelectedAvatar(dataUrl) {
+      currentAvatar = dataUrl;
+      localStorage.setItem('chat_avatar', currentAvatar);
+      sessionStorage.setItem('chat_avatar', currentAvatar);
+      if (typeof userAvatars !== 'undefined' && currentNickname) {
+        userAvatars.set(currentNickname.toLowerCase(), currentAvatar);
+      }
+      setImgContent(avatarPreview, currentAvatar, 'avatar');
+      syncHomeUI();
+      if (typeof renderMyDialogs === 'function') renderMyDialogs();
+      if (typeof logUserSession === 'function') logUserSession();
+    }
 
     // 20 готовых примеров аватарок
     const presetColors = [
@@ -361,10 +376,7 @@
       btn.src = dataUrl;
       btn.style.cssText = 'width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid transparent;';
       btn.onclick = () => {
-        currentAvatar = dataUrl;
-        sessionStorage.setItem('chat_avatar', currentAvatar);
-        setImgContent(avatarPreview, currentAvatar, 'avatar');
-        syncHomeUI();
+        saveSelectedAvatar(dataUrl);
         if (avatarModal && avatarModal.open) avatarModal.close();
       };
       presetBox.appendChild(btn);
@@ -403,10 +415,7 @@
           const sx = (img.width - minSide) / 2;
           const sy = (img.height - minSide) / 2;
           ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-          currentAvatar = canvas.toDataURL('image/jpeg', 0.8);
-          sessionStorage.setItem('chat_avatar', currentAvatar);
-          setImgContent(avatarPreview, currentAvatar, 'avatar');
-          syncHomeUI();
+          saveSelectedAvatar(canvas.toDataURL('image/jpeg', 0.8));
         };
         img.src = ev.target.result;
       };

@@ -28,11 +28,12 @@
     let currentNickname = localStorage.getItem('chat_nickname') || sessionStorage.getItem('chat_nickname') || '';
     if (!currentNickname) {
       currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
+      localStorage.setItem('chat_nickname', currentNickname);
       sessionStorage.setItem('chat_nickname', currentNickname);
     }
     let currentCity = localStorage.getItem('chat_city') || sessionStorage.getItem('chat_city') || '';
     let currentFilter = 'all';
-    let currentAvatar = sessionStorage.getItem('chat_avatar') || '';
+    let currentAvatar = localStorage.getItem('chat_avatar') || sessionStorage.getItem('chat_avatar') || '';
     let currentAppIcon = localStorage.getItem('chat_app_icon') || sessionStorage.getItem('chat_app_icon') || '';
     let currentAppName = localStorage.getItem('chat_app_name') || sessionStorage.getItem('chat_app_name') || 'Figax';
     let selectedFile = null;
@@ -99,9 +100,20 @@
     let localStream = null;
     const inviteStatus = new Map();
     const unreadByUser = new Map();
+    const userAvatars = new Map();
+    function setAvatarElement(el, nick, explicitUrl = '') {
+      if (!el) return;
+      const lower = (nick || '').toLowerCase();
+      const url = explicitUrl || (lower === currentNickname.toLowerCase() ? currentAvatar : '') || userAvatars.get(lower) || '';
+      if (url) {
+        setImgContent(el, url, nick || 'avatar');
+      } else {
+        el.textContent = (nick || '?').charAt(0).toUpperCase();
+      }
+    }
     let myDialogs = JSON.parse(localStorage.getItem('my_dialogs') || sessionStorage.getItem('my_dialogs') || '[]');
-    let myGallery = JSON.parse(sessionStorage.getItem('my_gallery') || '[]');
-    let blockedUsers = JSON.parse(sessionStorage.getItem('blocked_users') || '[]');
+    let myGallery = JSON.parse(localStorage.getItem('my_gallery') || sessionStorage.getItem('my_gallery') || '[]');
+    let blockedUsers = JSON.parse(localStorage.getItem('blocked_users') || sessionStorage.getItem('blocked_users') || '[]');
     const baseTitle = document.title;
 
     const homeScreen = document.getElementById('homeScreen');
@@ -325,11 +337,17 @@
 
       usersFetchPromise = (async () => {
         try {
-          const { data, error } = await db.from('users').select('nickname, city, show_in_search');
+          const { data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url');
           if (!error && Array.isArray(data)) {
+            for (const u of data) {
+              if (u && u.nickname && u.avatar_url) {
+                userAvatars.set(u.nickname.toLowerCase(), u.avatar_url);
+              }
+            }
             registeredUsers = data.filter(u => u && u.nickname && u.show_in_search !== false);
             lastUsersFetchAt = Date.now();
             renderDialogsList();
+            if (typeof renderMyDialogs === 'function') renderMyDialogs();
           }
         } catch (_) { }
         finally {
@@ -370,7 +388,7 @@
         if (lower === currentNickname.toLowerCase() || seen.has(lower) || hiddenFromSearch.has(lower)) continue;
         if (blockedUsers.some(b => b.toLowerCase() === lower)) continue;
         seen.add(lower);
-        users.push({ nickname: reg.nickname, city: reg.city || '', _online: false });
+        users.push({ nickname: reg.nickname, city: reg.city || '', avatar_url: reg.avatar_url || '', _online: false });
       }
 
       for (const demo of demoUsers) {
@@ -406,7 +424,7 @@
 
         const av = document.createElement('div');
         av.className = 'msg-avatar';
-        av.textContent = u.nickname.charAt(0).toUpperCase();
+        setAvatarElement(av, u.nickname, u.avatar_url || '');
         item.appendChild(av);
 
         const info = document.createElement('div');
