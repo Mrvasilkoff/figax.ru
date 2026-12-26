@@ -311,10 +311,16 @@
         if (item.type === 'video') {
           const v = document.createElement('video');
           v.src = item.url;
+          if (typeof refreshMediaUrlIfNeeded === 'function') {
+            refreshMediaUrlIfNeeded(item.url).then(u => { if (u && v.src !== u) { v.src = u; item.url = u; } });
+          }
           box.appendChild(v);
         } else {
           const im = document.createElement('img');
           im.src = item.url;
+          if (typeof refreshMediaUrlIfNeeded === 'function') {
+            refreshMediaUrlIfNeeded(item.url).then(u => { if (u && im.src !== u) { im.src = u; item.url = u; } });
+          }
           box.appendChild(im);
         }
         const del = document.createElement('button');
@@ -351,9 +357,12 @@
     }
 
     document.getElementById('galleryInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
+      let file = e.target.files[0];
       if (!file) return;
       const isVideo = file.type.startsWith('video/');
+      if (!isVideo && typeof compressImageFile === 'function') {
+        file = await compressImageFile(file);
+      }
       const btn = document.getElementById('addGalleryBtn');
       if (file.size > 10 * 1024 * 1024) {
         alert('Файл слишком большой. Максимальный размер — 10 МБ.');
@@ -487,9 +496,12 @@
     });
 
     fileInput.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
+      let file = e.target.files[0];
       if (!file) return;
       const isVideo = file.type.startsWith('video/');
+      if (!isVideo && typeof compressImageFile === 'function') {
+        file = await compressImageFile(file);
+      }
       const maxSize = isVideo ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
       if (file.size > maxSize) {
         alert(isVideo ? 'Максимальный размер видео — 25 МБ' : 'Максимальный размер фото — 5 МБ');
@@ -529,7 +541,16 @@
 
     // Отрисовка одного сообщения (с защитой от XSS через textContent)
     function renderMessage(msg, save = true) {
-      if (document.getElementById(`msg-${msg.id}`)) return;
+      if (document.getElementById(`msg-${msg.id}`) || (msg.client_id && document.getElementById(`msg-${msg.client_id}`))) return;
+      if (currentPartner && typeof dialogMeta !== 'undefined') {
+        const preview = msg.content || (msg.image_url ? '📷 Фото' : msg.video_url ? '🎬 Видео' : msg.audio_url ? '🎤 Голосовое' : '');
+        dialogMeta.set(currentPartner.toLowerCase(), {
+          lastContent: preview,
+          lastAt: msg.created_at || new Date().toISOString(),
+          lastSender: msg.nickname || ''
+        });
+        if (typeof renderMyDialogs === 'function') renderMyDialogs();
+      }
       if (save && currentPartner) {
         const roomName = getActiveRoomKey();
         const hist = JSON.parse(sessionStorage.getItem('hist_' + roomName) || '[]');
@@ -581,6 +602,9 @@
         img.src = msg.image_url;
         img.alt = 'Фото';
         img.draggable = false;
+        if (typeof refreshMediaUrlIfNeeded === 'function') {
+          refreshMediaUrlIfNeeded(msg.image_url).then(u => { if (u && img.src !== u) img.src = u; });
+        }
         wrap.appendChild(img);
 
         const overlay = document.createElement('div');
@@ -611,6 +635,9 @@
         vid.src = msg.video_url;
         vid.playsInline = true;
         vid.loop = true;
+        if (typeof refreshMediaUrlIfNeeded === 'function') {
+          refreshMediaUrlIfNeeded(msg.video_url).then(u => { if (u && vid.src !== u) vid.src = u; });
+        }
         wrap.appendChild(vid);
 
         const overlay = document.createElement('div');
@@ -648,6 +675,9 @@
         const aud = document.createElement('audio');
         aud.src = msg.audio_url;
         aud.controls = true;
+        if (typeof refreshMediaUrlIfNeeded === 'function') {
+          refreshMediaUrlIfNeeded(msg.audio_url).then(u => { if (u && aud.src !== u) aud.src = u; });
+        }
         div.appendChild(aud);
       }
 
@@ -721,7 +751,7 @@
         delBtn.className = 'msg-action-btn';
         delBtn.title = 'Удалить';
         delBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
-        delBtn.onclick = () => {
+        delBtn.onclick = async () => {
           row.remove();
           if (currentPartner) {
             const rn = getActiveRoomKey();
@@ -731,6 +761,10 @@
           if (roomChannel) {
             roomChannel.send({ type: 'broadcast', event: 'delete_msg', payload: { msgId: msg.id } });
           }
+          try {
+            const col = /^\d+$/.test(String(msg.id)) ? 'id' : 'client_id';
+            await db.from('messages').delete().eq(col, msg.id);
+          } catch (_) { }
           if (typeof logAction === 'function') {
             logAction('delete_message', { msgId: msg.id });
           }

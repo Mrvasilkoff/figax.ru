@@ -102,6 +102,17 @@
     const unreadByUser = new Map();
     const userAvatars = new Map();
     const userLastSeen = new Map();
+    const dialogMeta = new Map();
+    function formatDialogTime(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return '';
+      const now = new Date();
+      if (d.toDateString() === now.toDateString()) {
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+      return d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+    }
     function formatLastSeen(isoStr) {
       if (!isoStr) return 'не в сети';
       const d = new Date(isoStr);
@@ -280,6 +291,75 @@
         }
       } catch (_) { }
       return '';
+    }
+
+    const signedUrlCache = new Map();
+    async function refreshMediaUrlIfNeeded(url) {
+      if (!url || typeof url !== 'string') return url;
+      const match = url.match(/\/storage\/v1\/object\/(?:sign|public)\/chat-photos\/([^?]+)/);
+      if (!match) return url;
+      const path = decodeURIComponent(match[1]);
+      if (signedUrlCache.has(path)) return signedUrlCache.get(path);
+      let needsRefresh = !url.includes('token=');
+      if (!needsRefresh) {
+        try {
+          const token = new URL(url).searchParams.get('token') || '';
+          const parts = token.split('.');
+          if (parts.length === 3) {
+            const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+            if (payload && payload.exp && payload.exp * 1000 - Date.now() < 3600 * 1000) {
+              needsRefresh = true;
+            }
+          }
+        } catch (_) {
+          needsRefresh = true;
+        }
+      }
+      if (!needsRefresh) return url;
+      const fresh = await getChatMediaUrl(path);
+      if (fresh) signedUrlCache.set(path, fresh);
+      return fresh || url;
+    }
+
+    function compressImageFile(file, maxDim = 1600, quality = 0.82) {
+      return new Promise((resolve) => {
+        if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/gif') {
+          resolve(file);
+          return;
+        }
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) { resolve(file); return; }
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            if (typeof canvas.toBlob !== 'function') { resolve(file); return; }
+            canvas.toBlob((blob) => {
+              if (!blob) { resolve(file); return; }
+              const base = (file.name || 'photo').replace(/\.[^.]+$/, '');
+              resolve(new File([blob], `${base}.jpg`, { type: 'image/jpeg' }));
+            }, 'image/jpeg', quality);
+          } catch (_) {
+            resolve(file);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        };
+        img.src = url;
+      });
     }
 
     function getVideoDuration(file) {

@@ -132,11 +132,12 @@
       document.getElementById('backToSearchBtn').click();
     });
 
-    async function persistAndNotifyMessage({ content = null, image_url = null, video_url = null, audio_url = null, pushText = 'Новое сообщение' }) {
+    async function persistAndNotifyMessage({ client_id = null, content = null, image_url = null, video_url = null, audio_url = null, pushText = 'Новое сообщение' }) {
       try {
         const rn = getActiveRoomKey();
         const row = {
           room_id: rn,
+          client_id: client_id || null,
           nickname: currentNickname,
           avatar_url: currentAvatar || null,
           content,
@@ -196,11 +197,12 @@
           const { error } = await db.storage.from('chat-photos').upload(fileName, blob);
           if (error) { alert('Ошибка загрузки аудио: ' + error.message); return; }
           const audioUrl = await getChatMediaUrl(fileName);
+          const voiceMsgId = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
           await roomChannel.send({
             type: 'broadcast',
             event: 'message',
             payload: {
-              id: `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+              id: voiceMsgId,
               nickname: currentNickname,
               avatar_url: currentAvatar || null,
               audio_url: audioUrl,
@@ -208,7 +210,7 @@
               created_at: new Date().toISOString()
             }
           });
-          persistAndNotifyMessage({ audio_url: audioUrl, pushText: '🎤 Голосовое сообщение' });
+          persistAndNotifyMessage({ client_id: voiceMsgId, audio_url: audioUrl, pushText: '🎤 Голосовое сообщение' });
           replyTo = null;
           document.getElementById('replyBar').style.display = 'none';
         };
@@ -244,6 +246,10 @@
         const textEl = document.querySelector(`#msg-${editingMsgId} .msg-text`);
         if (textEl) textEl.textContent = `${text} (ред.)`;
         await roomChannel.send({ type: 'broadcast', event: 'edit_msg', payload: { msgId: editingMsgId, content: text } });
+        try {
+          const col = /^\d+$/.test(String(editingMsgId)) ? 'id' : 'client_id';
+          await db.from('messages').update({ content: text, edited: true }).eq(col, editingMsgId);
+        } catch (_) { }
         editingMsgId = null;
         msgInput.value = '';
         document.getElementById('replyBar').style.display = 'none';
@@ -299,6 +305,7 @@
         }
 
         await persistAndNotifyMessage({
+          client_id: msgPayload.id,
           content: text || null,
           image_url: uploadedImageUrl || null,
           video_url: uploadedVideoUrl || null,

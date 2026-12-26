@@ -23,6 +23,14 @@
           const nick = row && row.nickname;
           if (!nick || nick.toLowerCase() === currentNickname.toLowerCase()) continue;
           if (blockedUsers.some(b => b.toLowerCase() === nick.toLowerCase())) continue;
+          if (typeof dialogMeta !== 'undefined') {
+            const preview = row.last_content || (row.last_media === 'image' ? '📷 Фото' : row.last_media === 'video' ? '🎬 Видео' : row.last_media === 'audio' ? '🎤 Голосовое' : '');
+            dialogMeta.set(nick.toLowerCase(), {
+              lastContent: preview,
+              lastAt: row.last_at || '',
+              lastSender: row.last_sender || ''
+            });
+          }
           if (!myDialogs.some(d => d.toLowerCase() === nick.toLowerCase())) {
             myDialogs.push(nick);
             changed = true;
@@ -32,8 +40,8 @@
           const serialized = JSON.stringify(myDialogs);
           localStorage.setItem('my_dialogs', serialized);
           sessionStorage.setItem('my_dialogs', serialized);
-          renderMyDialogs();
         }
+        renderMyDialogs();
       } catch (_) { }
     }
 
@@ -85,8 +93,17 @@
         name.textContent = `@${nick}`;
         const sub = document.createElement('div');
         sub.className = 'dialog-sub';
+        sub.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;';
         const unread = unreadByUser.get(nick.toLowerCase()) || 0;
-        sub.textContent = unread > 0 ? `Новых сообщений: ${unread}` : 'Личный чат';
+        const meta = typeof dialogMeta !== 'undefined' ? dialogMeta.get(nick.toLowerCase()) : null;
+        if (unread > 0) {
+          sub.textContent = `Новых сообщений: ${unread}`;
+        } else if (meta && meta.lastContent) {
+          const prefix = meta.lastSender && meta.lastSender.toLowerCase() === currentNickname.toLowerCase() ? 'Вы: ' : '';
+          sub.textContent = `${prefix}${meta.lastContent}`;
+        } else {
+          sub.textContent = 'Личный чат';
+        }
         info.append(name, sub);
         item.appendChild(info);
         const badge = document.createElement('span');
@@ -94,6 +111,10 @@
         if (unread > 0) {
           badge.className = 'dialog-badge';
           badge.textContent = String(unread);
+        } else if (meta && meta.lastAt && typeof formatDialogTime === 'function') {
+          badge.className = 'dialog-chevron';
+          badge.style.fontSize = '11px';
+          badge.textContent = formatDialogTime(meta.lastAt);
         } else {
           badge.className = 'dialog-chevron';
           badge.textContent = '›';
