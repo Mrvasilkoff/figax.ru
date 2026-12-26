@@ -274,18 +274,43 @@
           screen: `${window.screen.width}x${window.screen.height}`
         };
 
-        const { error } = await db.from('users').upsert([payload], { onConflict: 'device_id' });
+        let error = null;
+        if (db && typeof db.rpc === 'function') {
+          ({ error } = await db.rpc('upsert_user_session', {
+            p_device_id: payload.device_id,
+            p_nickname: payload.nickname,
+            p_city: payload.city,
+            p_show_in_search: payload.show_in_search,
+            p_ip: payload.ip,
+            p_user_agent: payload.user_agent,
+            p_platform: payload.platform,
+            p_language: payload.language,
+            p_screen: payload.screen
+          }));
+        } else {
+          ({ error } = await db.from('users').upsert([payload], { onConflict: 'device_id' }));
+        }
         if (error) {
           if (error.code === '23505') {
             currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
             localStorage.setItem('chat_nickname', currentNickname);
             sessionStorage.setItem('chat_nickname', currentNickname);
             syncHomeUI();
-            await db.from('users').upsert([{ ...payload, nickname: currentNickname }], { onConflict: 'device_id' });
-          } else if (error.code === '42501') {
-            deviceId = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 10);
-            localStorage.setItem('anonchat_device_id', deviceId);
-            await db.from('users').upsert([{ ...payload, device_id: deviceId }], { onConflict: 'device_id' });
+            if (db && typeof db.rpc === 'function') {
+              await db.rpc('upsert_user_session', {
+                p_device_id: payload.device_id,
+                p_nickname: currentNickname,
+                p_city: payload.city,
+                p_show_in_search: payload.show_in_search,
+                p_ip: payload.ip,
+                p_user_agent: payload.user_agent,
+                p_platform: payload.platform,
+                p_language: payload.language,
+                p_screen: payload.screen
+              });
+            } else {
+              await db.from('users').upsert([{ ...payload, nickname: currentNickname }], { onConflict: 'device_id' });
+            }
           }
         }
       } catch (_) { }
