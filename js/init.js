@@ -19,6 +19,35 @@
       });
     });
 
+    function evalSafeCalcExpr(expr) {
+      const tokens = expr.match(/(?:^|(?<=[+\-*/]))-\d*\.?\d+|\d*\.?\d+|[+\-*/]/g);
+      if (!tokens || tokens.join('') !== expr) throw new Error('Invalid');
+      const values = [];
+      const ops = [];
+      const prec = (op) => (op === '*' || op === '/' ? 2 : 1);
+      const applyOp = () => {
+        const op = ops.pop();
+        const b = values.pop();
+        const a = values.pop();
+        if (a === undefined || b === undefined) throw new Error('Invalid');
+        if (op === '+') values.push(a + b);
+        else if (op === '-') values.push(a - b);
+        else if (op === '*') values.push(a * b);
+        else if (op === '/') values.push(a / b);
+      };
+      for (const t of tokens) {
+        if (/^-?\d*\.?\d+$/.test(t)) {
+          values.push(parseFloat(t));
+        } else {
+          while (ops.length && prec(ops[ops.length - 1]) >= prec(t)) applyOp();
+          ops.push(t);
+        }
+      }
+      while (ops.length) applyOp();
+      if (values.length !== 1 || Number.isNaN(values[0])) throw new Error('Invalid');
+      return values[0];
+    }
+
     panicScreen.querySelectorAll('.panic-calc-grid button').forEach(btn => {
       btn.addEventListener('click', () => {
         const k = btn.dataset.k;
@@ -42,7 +71,7 @@
         } else if (k === '=') {
           try {
             const safe = calcExpr.replace(/[^0-9+\-*/.]/g, '');
-            calcExpr = String(Function('return (' + safe + ')')());
+            calcExpr = String(evalSafeCalcExpr(safe));
             calcReset = true;
           } catch { calcExpr = 'Ошибка'; calcReset = true; }
         } else {
