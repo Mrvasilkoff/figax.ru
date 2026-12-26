@@ -402,13 +402,28 @@
     // Автосохранение всех настроек при изменении
     async function autoSaveSettings() {
       const cleanNick = nicknameInput.value.trim();
-      if (cleanNick && cleanNick.toLowerCase() !== currentNickname.toLowerCase() && presenceChannel) {
-        const state = presenceChannel.presenceState();
-        const taken = Object.values(state).some(entries =>
-          entries.some(e => e.nickname && e.nickname.toLowerCase() === cleanNick.toLowerCase())
-        );
+      if (cleanNick && cleanNick.toLowerCase() !== currentNickname.toLowerCase()) {
+        let taken = false;
+        if (presenceChannel) {
+          const state = presenceChannel.presenceState();
+          taken = Object.values(state).some(entries =>
+            entries.some(e => e.nickname && e.nickname.toLowerCase() === cleanNick.toLowerCase())
+          );
+        }
+        if (!taken && db && typeof db.from === 'function') {
+          try {
+            const { data } = await db.from('users').select('nickname, device_id');
+            if (Array.isArray(data)) {
+              taken = data.some(u =>
+                u.nickname &&
+                u.nickname.toLowerCase() === cleanNick.toLowerCase() &&
+                u.device_id !== deviceId
+              );
+            }
+          } catch (_) { }
+        }
         if (taken) {
-          alert(`Никнейм @${cleanNick} уже занят в сети`);
+          alert(`Никнейм @${cleanNick} уже занят`);
           nicknameInput.value = currentNickname;
           return;
         }
