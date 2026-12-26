@@ -40,12 +40,6 @@ Deno.serve(async (req) => {
     const sender: string = record.sender || record.nickname || '';
     const content: string = record.content || 'Новое сообщение';
 
-    if (!roomId.startsWith('room:') || !sender) {
-      return new Response(JSON.stringify({ skipped: true }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
     const { data: senderRow } = await supabase
       .from('users')
       .select('nickname')
@@ -59,16 +53,48 @@ Deno.serve(async (req) => {
       });
     }
 
-    const participants = roomId.slice(5).split('__');
-    if (!participants.includes(sender.toLowerCase())) {
-      return new Response(JSON.stringify({ error: 'Forbidden' }), {
-        status: 403,
+    let targets: { endpoint: string; p256dh: string; auth: string }[] = [];
+
+    if (roomId.startsWith('uid:')) {
+      const uids = roomId.slice(4).split('__');
+      if (!uids.includes(user.id)) {
+        return new Response(JSON.stringify({ error: 'Forbidden' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const recipientUids = uids.filter((id) => id && id !== user.id);
+      if (recipientUids.length > 0) {
+        const { data: subs } = await supabase
+          .from('push_subscriptions')
+          .select('endpoint, p256dh, auth, auth_uid')
+          .in('auth_uid', recipientUids);
+        targets = subs || [];
+      }
+    } else if (roomId.startsWith('room:')) {
+      const participants = roomId.slice(5).split('__');
+      if (!participants.includes(sender.toLowerCase())) {
+        return new Response(JSON.stringify({ error: 'Forbidden' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const recipients = participants.filter((p) => p && p.toLowerCase() !== sender.toLowerCase());
+      if (recipients.length > 0) {
+        const { data: subs } = await supabase
+          .from('push_subscriptions')
+          .select('endpoint, p256dh, auth, nickname');
+        targets = (subs || []).filter((s) =>
+          recipients.includes((s.nickname || '').toLowerCase())
+        );
+      }
+    } else {
+      return new Response(JSON.stringify({ skipped: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const recipients = participants.filter((p) => p && p.toLowerCase() !== sender.toLowerCase());
-    if (recipients.length === 0) {
+    if (targets.length === 0) {
       return new Response(JSON.stringify({ sent: 0 }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -77,14 +103,6 @@ Deno.serve(async (req) => {
     const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY')!;
     const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY')!;
     webpush.setVapidDetails('mailto:admin@figax.ru', vapidPublic, vapidPrivate);
-
-    const { data: subs } = await supabase
-      .from('push_subscriptions')
-      .select('endpoint, p256dh, auth, nickname');
-
-    const targets = (subs || []).filter((s) =>
-      recipients.includes((s.nickname || '').toLowerCase())
-    );
 
     let sent = 0;
     for (const sub of targets) {

@@ -58,6 +58,7 @@
       }
 
       currentPartner = partnerNick;
+      currentRoomId = null;
       unreadByUser.delete(partnerNick.toLowerCase());
       lastRenderedDate = '';
       addMyDialog(partnerNick);
@@ -67,7 +68,20 @@
       homeScreen.style.display = 'none';
       chatScreen.style.display = 'flex';
 
-      const roomName = 'room:' + [currentNickname.toLowerCase(), partnerNick.toLowerCase()].sort().join('__');
+      let roomName = getActiveRoomKey(partnerNick);
+      let channelTopic = roomName;
+      if (db && typeof db.rpc === 'function') {
+        try {
+          const { data: info, error } = await db.rpc('get_room_info', { partner_nick: partnerNick });
+          if (!error && info && info.room_id) {
+            roomName = info.room_id;
+            channelTopic = info.channel_token || info.room_id;
+          }
+        } catch (_) { }
+      }
+      if (currentPartner !== partnerNick) return;
+      currentRoomId = roomName;
+
       const savedHistory = JSON.parse(sessionStorage.getItem('hist_' + roomName) || '[]');
       if (savedHistory.length > 0) {
         savedHistory.forEach(m => renderMessage(m, false));
@@ -98,14 +112,6 @@
           }
         }, 900);
       }
-      let channelTopic = roomName;
-      if (db && typeof db.rpc === 'function') {
-        try {
-          const { data: token, error } = await db.rpc('get_room_channel', { partner_nick: partnerNick });
-          if (!error && token) channelTopic = token;
-        } catch (_) { }
-      }
-      if (currentPartner !== partnerNick) return;
       roomChannel = db.channel(channelTopic, {
         config: { broadcast: { self: true } }
       });
@@ -472,7 +478,7 @@
     function renderMessage(msg, save = true) {
       if (document.getElementById(`msg-${msg.id}`)) return;
       if (save && currentPartner) {
-        const roomName = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+        const roomName = getActiveRoomKey();
         const hist = JSON.parse(sessionStorage.getItem('hist_' + roomName) || '[]');
         hist.push(msg);
         sessionStorage.setItem('hist_' + roomName, JSON.stringify(hist));
@@ -672,7 +678,7 @@
         delBtn.onclick = () => {
           row.remove();
           if (currentPartner) {
-            const rn = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+            const rn = getActiveRoomKey();
             const hist = JSON.parse(sessionStorage.getItem('hist_' + rn) || '[]').filter(m => m.id !== msg.id);
             sessionStorage.setItem('hist_' + rn, JSON.stringify(hist));
           }

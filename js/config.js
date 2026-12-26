@@ -40,6 +40,12 @@
     let presenceChannel = null;
     let roomChannel = null;
     let currentPartner = null;
+    let currentRoomId = null;
+    function getActiveRoomKey(partnerNick = currentPartner) {
+      if (currentRoomId) return currentRoomId;
+      if (!partnerNick) return '';
+      return 'room:' + [currentNickname.toLowerCase(), partnerNick.toLowerCase()].sort().join('__');
+    }
     let typingTimeout = null;
     (function initScrollDownBtn() {
       const btn = document.createElement('button');

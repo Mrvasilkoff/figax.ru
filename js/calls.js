@@ -102,7 +102,7 @@
     document.addEventListener('click', () => { chatDropdown.style.display = 'none'; });
     document.getElementById('clearHistoryBtn').addEventListener('click', () => {
       if (!currentPartner) return;
-      const rn = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+      const rn = getActiveRoomKey();
       sessionStorage.removeItem('hist_' + rn);
       messagesList.innerHTML = '';
       lastRenderedDate = '';
@@ -119,7 +119,7 @@
 
     document.getElementById('deleteDialogBtn').addEventListener('click', () => {
       if (!currentPartner) return;
-      const rn = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+      const rn = getActiveRoomKey();
       sessionStorage.removeItem('hist_' + rn);
       myDialogs = myDialogs.filter(d => d.toLowerCase() !== currentPartner.toLowerCase());
       sessionStorage.setItem('my_dialogs', JSON.stringify(myDialogs));
@@ -242,7 +242,7 @@
         }
 
         try {
-          const rn = 'room:' + [currentNickname.toLowerCase(), currentPartner.toLowerCase()].sort().join('__');
+          const rn = getActiveRoomKey();
           await db.from('messages').insert([{
             room_id: rn,
             nickname: currentNickname,
