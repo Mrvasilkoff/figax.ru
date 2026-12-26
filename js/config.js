@@ -221,7 +221,13 @@
         }
         const json = sub.toJSON();
         if (!json || !json.endpoint || !json.keys) return;
+        let uid = null;
+        try {
+          const { data: { session } } = await db.auth.getSession();
+          if (session && session.user) uid = session.user.id;
+        } catch (_) { }
         await db.from('push_subscriptions').upsert([{
+          auth_uid: uid,
           nickname: currentNickname,
           endpoint: json.endpoint,
           p256dh: json.keys.p256dh,
@@ -236,7 +242,7 @@
         if (db.storage && typeof db.storage.from === 'function') {
           const bucket = db.storage.from('chat-photos');
           if (typeof bucket.createSignedUrl === 'function') {
-            const { data, error } = await bucket.createSignedUrl(fileName, 60 * 60 * 24 * 7);
+            const { data, error } = await bucket.createSignedUrl(fileName, 60 * 60 * 24);
             if (!error && data && data.signedUrl) return data.signedUrl;
           }
           const { data: pub } = bucket.getPublicUrl(fileName);

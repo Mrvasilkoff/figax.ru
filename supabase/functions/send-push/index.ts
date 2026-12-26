@@ -12,6 +12,28 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const authHeader = req.headers.get('Authorization') || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    if (!token) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    );
+
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !user) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const payload = await req.json();
     const record = payload.record || payload;
     const roomId: string = record.room_id || '';
@@ -24,7 +46,27 @@ Deno.serve(async (req) => {
       });
     }
 
+    const { data: senderRow } = await supabase
+      .from('users')
+      .select('nickname')
+      .eq('auth_uid', user.id)
+      .maybeSingle();
+
+    if (!senderRow || senderRow.nickname.toLowerCase() !== sender.toLowerCase()) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const participants = roomId.slice(5).split('__');
+    if (!participants.includes(sender.toLowerCase())) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const recipients = participants.filter((p) => p && p.toLowerCase() !== sender.toLowerCase());
     if (recipients.length === 0) {
       return new Response(JSON.stringify({ sent: 0 }), {
@@ -35,11 +77,6 @@ Deno.serve(async (req) => {
     const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY')!;
     const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY')!;
     webpush.setVapidDetails('mailto:admin@figax.ru', vapidPublic, vapidPrivate);
-
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
 
     const { data: subs } = await supabase
       .from('push_subscriptions')
@@ -58,7 +95,7 @@ Deno.serve(async (req) => {
             keys: { p256dh: sub.p256dh, auth: sub.auth },
           },
           JSON.stringify({
-            title: `@${sender}`,
+            title: `@${senderRow.nickname}`,
             body: content,
             url: 'https://figax.ru/',
           })

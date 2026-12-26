@@ -496,14 +496,6 @@
 
     // Поиск собеседника и запуск личного чата
 
-    async function logAction(action, details = {}) {
-      try {
-        if (!db) return;
-        await db.from('action_logs').insert([{
-          nickname: currentNickname || null,
-          action,
-          details,
-          created_at: new Date().toISOString()
-        }]);
-      } catch (_) {}
+    async function logAction() {
+      // Отключено для приватности: не сохраняем метаданные переписки на сервер
     }
