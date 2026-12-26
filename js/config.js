@@ -8,7 +8,6 @@
       clientId = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now());
       sessionStorage.setItem('chat_client_id', clientId);
     }
-    db.auth.signInAnonymously().catch(() => {});
 
     async function hashPin(pin) {
       if (!pin) return '';
