@@ -333,8 +333,18 @@
     renderProfileGallery();
 
     document.getElementById('addGalleryBtn').addEventListener('click', () => {
-      document.getElementById('galleryInput').click();
+      const gi = document.getElementById('galleryInput');
+      gi.accept = 'image/*';
+      gi.click();
     });
+    const addGalleryVideoBtn = document.getElementById('addGalleryVideoBtn');
+    if (addGalleryVideoBtn) {
+      addGalleryVideoBtn.addEventListener('click', () => {
+        const gi = document.getElementById('galleryInput');
+        gi.accept = 'video/*';
+        gi.click();
+      });
+    }
 
     document.getElementById('galleryInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
@@ -439,8 +449,28 @@
     });
     document.getElementById('attachUploadBtn').addEventListener('click', () => {
       attachMenu.classList.remove('open');
+      fileInput.accept = 'image/*';
+      fileInput.removeAttribute('capture');
       fileInput.click();
     });
+    const attachVideoBtn = document.getElementById('attachVideoBtn');
+    if (attachVideoBtn) {
+      attachVideoBtn.addEventListener('click', () => {
+        attachMenu.classList.remove('open');
+        fileInput.accept = 'video/*';
+        fileInput.removeAttribute('capture');
+        fileInput.click();
+      });
+    }
+    const attachCameraBtn = document.getElementById('attachCameraBtn');
+    if (attachCameraBtn) {
+      attachCameraBtn.addEventListener('click', () => {
+        attachMenu.classList.remove('open');
+        fileInput.accept = 'image/*';
+        fileInput.setAttribute('capture', 'environment');
+        fileInput.click();
+      });
+    }
     document.getElementById('voiceBtn').addEventListener('click', () => attachMenu.classList.remove('open'));
     document.getElementById('emojiBtn').addEventListener('click', () => attachMenu.classList.remove('open'));
     document.addEventListener('click', (e) => {

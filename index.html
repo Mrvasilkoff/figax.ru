@@ -113,12 +113,17 @@
     </div>
 
     <div id="tabGalleryPanel" style="display: none;">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
         <span style="font-size: 13px; font-weight: 600; color: #8e8e93;">Мои фото и видео</span>
-        <input type="file" id="galleryInput" accept="image/*,video/*" hidden>
-        <button type="button" id="addGalleryBtn"
-          style="width: auto; padding: 6px 12px; font-size: 12px; background: #f2f2f7; color: #007aff;">+
-          Загрузить</button>
+        <input type="file" id="galleryInput" accept="image/*" hidden>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" id="addGalleryBtn"
+            style="width: auto; padding: 6px 10px; font-size: 12px; background: #f2f2f7; color: #007aff;">+
+            Фото</button>
+          <button type="button" id="addGalleryVideoBtn"
+            style="width: auto; padding: 6px 10px; font-size: 12px; background: #f2f2f7; color: #007aff;">+
+            Видео</button>
+        </div>
       </div>
       <div style="font-size: 11px; color: #8e8e93; margin-bottom: 8px; text-align: left;">Фото до 10 МБ · Видео до 30 сек и 10 МБ</div>
       <div class="gallery-grid" id="profileGalleryGrid" style="max-height: 230px;"></div>
@@ -406,7 +411,7 @@
     <div class="emoji-picker" id="chatGalleryPicker"></div>
 
     <form class="input-area" id="msgForm">
-      <input type="file" id="fileInput" accept="image/*,video/*" hidden>
+      <input type="file" id="fileInput" accept="image/*" hidden>
       <button type="button" class="attach-btn" id="attachBtn" title="Прикрепить файл">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round">
@@ -415,9 +420,17 @@
         </svg>
       </button>
       <div id="attachMenu" class="attach-popover">
-        <button type="button" id="attachUploadBtn" class="attach-popover-item" title="Фото до 5 МБ, видео до 30 сек и 25 МБ">
+        <button type="button" id="attachUploadBtn" class="attach-popover-item" title="Фото до 5 МБ">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-          <span>Фото / видео (до 30с)</span>
+          <span>Фото (до 5 МБ)</span>
+        </button>
+        <button type="button" id="attachVideoBtn" class="attach-popover-item" title="Видео до 30 сек и 25 МБ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          <span>Видео (до 30с)</span>
+        </button>
+        <button type="button" id="attachCameraBtn" class="attach-popover-item" title="Снять фото на камеру">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Камера</span>
         </button>
         <button type="button" id="galleryPickBtn" class="attach-popover-item">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
