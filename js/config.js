@@ -209,6 +209,33 @@
     }
 
     const demoUsers = [];
+    let registeredUsers = [];
+    let lastUsersFetchAt = 0;
+    let usersFetchPromise = null;
+
+    async function loadRegisteredUsers(force = false) {
+      if (!db || typeof db.from !== 'function') return registeredUsers;
+      const now = Date.now();
+      if (!force && usersFetchPromise) return usersFetchPromise;
+      if (!force && lastUsersFetchAt > 0 && now - lastUsersFetchAt < 15000) return registeredUsers;
+
+      usersFetchPromise = (async () => {
+        try {
+          const { data, error } = await db.from('users').select('nickname, city');
+          if (!error && Array.isArray(data)) {
+            registeredUsers = data.filter(u => u && u.nickname);
+            lastUsersFetchAt = Date.now();
+            renderDialogsList();
+          }
+        } catch (_) { }
+        finally {
+          usersFetchPromise = null;
+        }
+        return registeredUsers;
+      })();
+
+      return usersFetchPromise;
+    }
 
     function renderDialogsList() {
       const list = document.getElementById('dialogsList');
@@ -216,23 +243,37 @@
       const state = presenceChannel ? presenceChannel.presenceState() : {};
       const users = [];
       const seen = new Set();
+      const hiddenFromSearch = new Set();
 
       for (const entries of Object.values(state)) {
         for (const entry of entries) {
-          if (!entry.nickname || entry.showInSearch === false) continue;
+          if (!entry.nickname) continue;
           const lower = entry.nickname.toLowerCase();
+          if (entry.showInSearch === false) {
+            hiddenFromSearch.add(lower);
+            continue;
+          }
           if (lower === currentNickname.toLowerCase() || seen.has(lower)) continue;
           if (blockedUsers.some(b => b.toLowerCase() === lower)) continue;
           seen.add(lower);
-          users.push(entry);
+          users.push({ ...entry, _online: true });
         }
+      }
+
+      for (const reg of registeredUsers) {
+        if (!reg.nickname) continue;
+        const lower = reg.nickname.toLowerCase();
+        if (lower === currentNickname.toLowerCase() || seen.has(lower) || hiddenFromSearch.has(lower)) continue;
+        if (blockedUsers.some(b => b.toLowerCase() === lower)) continue;
+        seen.add(lower);
+        users.push({ nickname: reg.nickname, city: reg.city || '', _online: false });
       }
 
       for (const demo of demoUsers) {
         const lower = demo.nickname.toLowerCase();
         if (lower !== currentNickname.toLowerCase() && !seen.has(lower)) {
           seen.add(lower);
-          users.push(demo);
+          users.push({ ...demo, _online: true });
         }
       }
 
@@ -250,7 +291,7 @@
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'dialogs-empty';
-        empty.textContent = users.length === 0 ? 'Пока никого нет в сети' : 'Никого не найдено';
+        empty.textContent = users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено';
         list.appendChild(empty);
         return;
       }
@@ -271,7 +312,7 @@
         name.style.fontWeight = '500';
         name.textContent = `@${u.nickname}`;
         info.appendChild(name);
-        if (u.city && currentFilter === 'city') {
+        if (u.city && (currentFilter === 'city' || currentFilter === 'all')) {
           const cityEl = document.createElement('div');
           cityEl.style.fontSize = '12px';
           cityEl.style.color = '#8e8e93';
@@ -279,6 +320,10 @@
           info.appendChild(cityEl);
         }
         item.appendChild(info);
+
+        const isUserOnline = Boolean(u._online) || Object.values(state).some(entries =>
+          entries.some(e => e.nickname && e.nickname.toLowerCase() === u.nickname.toLowerCase())
+        );
 
         const status = inviteStatus.get(u.nickname.toLowerCase());
         if (status === 'pending') {
@@ -302,15 +347,18 @@
           st.textContent = '💬';
           item.appendChild(st);
         } else {
-          const isUserOnline = Object.values(state).some(entries =>
-            entries.some(e => e.nickname && e.nickname.toLowerCase() === u.nickname.toLowerCase())
-          );
           const dot = document.createElement('span');
           dot.className = isUserOnline ? 'dialog-dot' : 'dialog-dot offline';
           item.appendChild(dot);
         }
 
         item.onclick = () => {
+          const isDemo = demoUsers.some(d => d.nickname.toLowerCase() === u.nickname.toLowerCase());
+          if (!isUserOnline && !isDemo) {
+            searchStatus.textContent = '';
+            startPrivateChat(u.nickname);
+            return;
+          }
           if (presenceChannel) {
             presenceChannel.send({
               type: 'broadcast',
@@ -323,7 +371,6 @@
           searchStatus.style.color = '#007aff';
           searchStatus.textContent = `Ожидание ответа от @${u.nickname}...`;
 
-          const isDemo = demoUsers.some(d => d.nickname.toLowerCase() === u.nickname.toLowerCase());
           if (isDemo) {
             setTimeout(() => {
               inviteStatus.set(u.nickname.toLowerCase(), 'accepted');

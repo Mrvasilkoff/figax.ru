@@ -227,7 +227,9 @@
         }], { onConflict: 'device_id' });
       } catch (_) { }
     }
-    logUserSession();
+    logUserSession().then(() => {
+      if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
+    });
 
     document.getElementById('menuEditProfileBtn').addEventListener('click', () => {
       nicknameInput.value = currentNickname;
@@ -271,6 +273,7 @@
         tabOnlineBtn.classList.add('active');
         tabOnlinePanel.style.display = 'block';
         renderDialogsList();
+        if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
       } else {
         tabGalleryBtn.classList.add('active');
         tabGalleryPanel.style.display = 'block';
@@ -430,7 +433,9 @@
       if (presenceChannel) {
         await presenceChannel.track({ nickname: currentNickname, city: currentCity, showInSearch, clientId });
       }
-      logUserSession();
+      logUserSession().then(() => {
+      if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
+    });
       showSavedToast();
     }
 

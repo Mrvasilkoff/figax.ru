@@ -1,20 +1,18 @@
-    function findAndStartChat() {
+    async function findAndStartChat() {
       const target = partnerInput.value.trim();
       searchStatus.textContent = '';
       if (!target) {
+        searchStatus.style.color = '#ff3b30';
         searchStatus.textContent = 'Введите имя собеседника';
         return;
       }
       if (target.toLowerCase() === currentNickname.toLowerCase()) {
+        searchStatus.style.color = '#ff3b30';
         searchStatus.textContent = 'Нельзя начать чат с самим собой';
         return;
       }
-      if (!presenceChannel) {
-        searchStatus.textContent = 'Подключение к сети... попробуйте ещё раз';
-        return;
-      }
 
-      const state = presenceChannel.presenceState();
+      const state = presenceChannel ? presenceChannel.presenceState() : {};
       let matchedNick = null;
       for (const key of Object.keys(state)) {
         for (const entry of state[key]) {
@@ -26,20 +24,29 @@
         if (matchedNick) break;
       }
 
-      if (!matchedNick) {
-        searchStatus.textContent = `Пользователь «${target}» сейчас не в сети`;
-        return;
-      }
-
-      if (presenceChannel) {
+      if (matchedNick && presenceChannel) {
         presenceChannel.send({
           type: 'broadcast',
           event: 'chat_invite',
           payload: { from: currentNickname, to: matchedNick }
         });
+        searchStatus.style.color = '#007aff';
+        searchStatus.textContent = `Ожидание ответа от @${matchedNick}...`;
+        return;
       }
-      searchStatus.style.color = '#007aff';
-      searchStatus.textContent = `Ожидание ответа от @${matchedNick}...`;
+
+      if (typeof loadRegisteredUsers === 'function') {
+        await loadRegisteredUsers(registeredUsers.length === 0);
+      }
+      const offlineMatch = (typeof registeredUsers !== 'undefined' ? registeredUsers : [])
+        .find(u => u.nickname && u.nickname.toLowerCase() === target.toLowerCase());
+      if (offlineMatch) {
+        startPrivateChat(offlineMatch.nickname);
+        return;
+      }
+
+      searchStatus.style.color = '#ff3b30';
+      searchStatus.textContent = `Пользователь «${target}» не найден`;
     }
 
     partnerInput.addEventListener('keydown', (e) => {
