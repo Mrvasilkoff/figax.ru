@@ -127,6 +127,34 @@
       document.getElementById('backToSearchBtn').click();
     });
 
+    async function persistAndNotifyMessage({ content = null, image_url = null, video_url = null, audio_url = null, pushText = 'Новое сообщение' }) {
+      try {
+        const rn = getActiveRoomKey();
+        const row = {
+          room_id: rn,
+          nickname: currentNickname,
+          content,
+          image_url,
+          video_url,
+          audio_url
+        };
+        let { error } = await db.from('messages').insert([row]);
+        if (error && typeof logUserSession === 'function') {
+          await logUserSession();
+          ({ error } = await db.from('messages').insert([row]));
+        }
+        if (error) console.warn('Message save error:', error.message);
+
+        if (db.functions && typeof db.functions.invoke === 'function') {
+          db.functions.invoke('send-push', {
+            body: { room_id: rn, sender: currentNickname, content: pushText }
+          }).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Message persist error:', err);
+      }
+    }
+
     // Голосовые сообщения
     const voiceBtn = document.getElementById('voiceBtn');
     let voiceRecordTimer = null;
@@ -162,6 +190,7 @@
               created_at: new Date().toISOString()
             }
           });
+          persistAndNotifyMessage({ audio_url: audioUrl, pushText: '🎤 Голосовое сообщение' });
           replyTo = null;
           document.getElementById('replyBar').style.display = 'none';
         };
@@ -241,24 +270,12 @@
           logAction(uploadedImageUrl || uploadedVideoUrl ? 'send_media' : 'send_message', { partner: currentPartner });
         }
 
-        try {
-          const rn = getActiveRoomKey();
-          await db.from('messages').insert([{
-            room_id: rn,
-            nickname: currentNickname,
-            content: text || null,
-            image_url: uploadedImageUrl
-          }]);
-          if (db.functions && typeof db.functions.invoke === 'function') {
-            db.functions.invoke('send-push', {
-              body: {
-                room_id: rn,
-                sender: currentNickname,
-                content: text || (uploadedImageUrl ? '📷 Фото' : uploadedVideoUrl ? '🎬 Видео' : 'Новое сообщение')
-              }
-            }).catch(() => {});
-          }
-        } catch (_) { }
+        await persistAndNotifyMessage({
+          content: text || null,
+          image_url: uploadedImageUrl || null,
+          video_url: uploadedVideoUrl || null,
+          pushText: text || (uploadedImageUrl ? '📷 Фото' : uploadedVideoUrl ? '🎬 Видео' : 'Новое сообщение')
+        });
 
         msgInput.value = '';
         replyTo = null;
