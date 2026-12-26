@@ -207,25 +207,28 @@
     async function logUserSession() {
       try {
         await ensureAuth();
-        let ip = null;
-        try {
-          const res = await fetch('https://api.ipify.org?format=json');
-          const data = await res.json();
-          ip = data.ip || null;
-        } catch (_) { }
-
-        await db.from('users').upsert([{
+        const payload = {
           device_id: deviceId,
           auth_uid: authUserId,
           nickname: currentNickname,
           city: currentCity || null,
-          show_in_search: showInSearch,
-          ip: ip,
-          user_agent: navigator.userAgent,
-          platform: navigator.platform || null,
-          language: navigator.language || null,
-          screen: `${window.screen.width}x${window.screen.height}`
-        }], { onConflict: 'device_id' });
+          show_in_search: showInSearch
+        };
+
+        const { error } = await db.from('users').upsert([payload], { onConflict: 'device_id' });
+        if (error) {
+          if (error.code === '23505') {
+            currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
+            localStorage.setItem('chat_nickname', currentNickname);
+            sessionStorage.setItem('chat_nickname', currentNickname);
+            syncHomeUI();
+            await db.from('users').upsert([{ ...payload, nickname: currentNickname }], { onConflict: 'device_id' });
+          } else if (error.code === '42501') {
+            deviceId = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 10);
+            localStorage.setItem('anonchat_device_id', deviceId);
+            await db.from('users').upsert([{ ...payload, device_id: deviceId }], { onConflict: 'device_id' });
+          }
+        }
       } catch (_) { }
     }
     logUserSession().then(() => {

@@ -231,6 +231,21 @@
       } catch (_) { }
     }
 
+    async function getChatMediaUrl(fileName) {
+      try {
+        if (db.storage && typeof db.storage.from === 'function') {
+          const bucket = db.storage.from('chat-photos');
+          if (typeof bucket.createSignedUrl === 'function') {
+            const { data, error } = await bucket.createSignedUrl(fileName, 60 * 60 * 24 * 7);
+            if (!error && data && data.signedUrl) return data.signedUrl;
+          }
+          const { data: pub } = bucket.getPublicUrl(fileName);
+          return pub ? pub.publicUrl : '';
+        }
+      } catch (_) { }
+      return '';
+    }
+
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && unreadCount > 0) {
         unreadCount = 0;

@@ -53,7 +53,7 @@
       if (e.key === 'Enter') findAndStartChat();
     });
 
-    function startPrivateChat(partnerNick) {
+    async function startPrivateChat(partnerNick) {
       if (roomChannel) {
         db.removeChannel(roomChannel);
         roomChannel = null;
@@ -100,7 +100,15 @@
           }
         }, 900);
       }
-      roomChannel = db.channel(roomName, {
+      let channelTopic = roomName;
+      if (db && typeof db.rpc === 'function') {
+        try {
+          const { data: token, error } = await db.rpc('get_room_channel', { partner_nick: partnerNick });
+          if (!error && token) channelTopic = token;
+        } catch (_) { }
+      }
+      if (currentPartner !== partnerNick) return;
+      roomChannel = db.channel(channelTopic, {
         config: { broadcast: { self: true } }
       });
 
@@ -345,8 +353,8 @@
         const fileName = `${getUserStorageFolder()}/gallery/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
         const { error: uploadError } = await db.storage.from('chat-photos').upload(fileName, file);
         if (uploadError) throw uploadError;
-        const { data: urlData } = db.storage.from('chat-photos').getPublicUrl(fileName);
-        myGallery.unshift({ url: urlData.publicUrl, type: isVideo ? 'video' : 'image', name: file.name });
+        const mediaUrl = await getChatMediaUrl(fileName);
+        myGallery.unshift({ url: mediaUrl, type: isVideo ? 'video' : 'image', name: file.name });
         sessionStorage.setItem('my_gallery', JSON.stringify(myGallery));
         renderProfileGallery();
       } catch (err) {

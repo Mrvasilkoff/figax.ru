@@ -149,7 +149,7 @@
           const fileName = `${getUserStorageFolder()}/voice/${Date.now()}.webm`;
           const { error } = await db.storage.from('chat-photos').upload(fileName, blob);
           if (error) { alert('Ошибка загрузки аудио: ' + error.message); return; }
-          const { data: urlData } = db.storage.from('chat-photos').getPublicUrl(fileName);
+          const audioUrl = await getChatMediaUrl(fileName);
           await roomChannel.send({
             type: 'broadcast',
             event: 'message',
@@ -157,7 +157,7 @@
               id: `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
               nickname: currentNickname,
               avatar_url: currentAvatar || null,
-              audio_url: urlData.publicUrl,
+              audio_url: audioUrl,
               reply_to: replyTo,
               created_at: new Date().toISOString()
             }
@@ -210,14 +210,12 @@
 
           if (uploadError) throw uploadError;
 
-          const { data: urlData } = db.storage
-            .from('chat-photos')
-            .getPublicUrl(fileName);
+          const mediaUrl = await getChatMediaUrl(fileName);
 
           if (isVideo) {
-            uploadedVideoUrl = urlData.publicUrl;
+            uploadedVideoUrl = mediaUrl;
           } else {
-            uploadedImageUrl = urlData.publicUrl;
+            uploadedImageUrl = mediaUrl;
           }
         }
 
