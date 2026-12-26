@@ -90,12 +90,22 @@
         messagesList.innerHTML = '<div class="skeleton skeleton-msg"></div><div class="skeleton skeleton-msg" style="align-self:flex-end;width:50%;"></div><div class="skeleton skeleton-msg" style="width:70%;"></div>';
       }
 
-      db.from('messages').select('*').eq('room_id', roomName).order('created_at', { ascending: true }).then(({ data }) => {
+      const liveBuffer = [];
+      let dbLoaded = false;
+
+      db.from('messages').select('*').eq('room_id', roomName).order('created_at', { ascending: true }).then(({ data, error }) => {
+        if (currentPartner !== partnerNick) return;
+        dbLoaded = true;
         messagesList.querySelectorAll('.skeleton-msg').forEach(el => el.remove());
-        if (data && data.length > 0) {
+        if (!error && Array.isArray(data)) {
+          messagesList.innerHTML = '';
+          lastRenderedDate = '';
           data.forEach(m => renderMessage(m, false));
+          sessionStorage.setItem('hist_' + roomName, JSON.stringify(data));
+          liveBuffer.forEach(m => renderMessage(m, true));
         }
       }).catch(() => {
+        dbLoaded = true;
         messagesList.querySelectorAll('.skeleton-msg').forEach(el => el.remove());
       });
 
@@ -129,6 +139,7 @@
 
       roomChannel
         .on('broadcast', { event: 'message' }, ({ payload }) => {
+          if (!dbLoaded) liveBuffer.push(payload);
           renderMessage(payload);
           if (payload.nickname !== currentNickname) {
             if (!document.hidden) {
