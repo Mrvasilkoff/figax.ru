@@ -155,14 +155,26 @@
       }
     }
 
-    // Голосовые сообщения
+    // Голосовые сообщения (макс. 30 секунд)
     const voiceBtn = document.getElementById('voiceBtn');
+    const voiceBtnLabel = voiceBtn.querySelector('span');
     let voiceRecordTimer = null;
+    let voiceTickInterval = null;
+    const defaultMsgPlaceholder = msgInput ? msgInput.placeholder : 'Сообщение...';
+
+    function resetVoiceRecordUI() {
+      if (voiceRecordTimer) { clearTimeout(voiceRecordTimer); voiceRecordTimer = null; }
+      if (voiceTickInterval) { clearInterval(voiceTickInterval); voiceTickInterval = null; }
+      voiceBtn.classList.remove('recording');
+      if (voiceBtnLabel) voiceBtnLabel.textContent = 'Голосовое (до 30с)';
+      if (msgInput) msgInput.placeholder = defaultMsgPlaceholder;
+    }
+
     voiceBtn.addEventListener('click', async () => {
       if (!roomChannel) return;
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         mediaRecorder.stop();
-        voiceBtn.classList.remove('recording');
+        resetVoiceRecordUI();
         return;
       }
       try {
@@ -171,7 +183,7 @@
         mediaRecorder = new MediaRecorder(stream);
         mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
         mediaRecorder.onstop = async () => {
-          if (voiceRecordTimer) { clearTimeout(voiceRecordTimer); voiceRecordTimer = null; }
+          resetVoiceRecordUI();
           stream.getTracks().forEach(t => t.stop());
           const blob = new Blob(audioChunks, { type: 'audio/webm' });
           const fileName = `${getUserStorageFolder()}/voice/${Date.now()}.webm`;
@@ -196,11 +208,21 @@
         };
         mediaRecorder.start();
         voiceBtn.classList.add('recording');
+        const startedAt = Date.now();
+        const updateTimer = () => {
+          const sec = Math.min(30, Math.floor((Date.now() - startedAt) / 1000));
+          const label = `0:${String(sec).padStart(2, '0')} / 0:30`;
+          if (voiceBtnLabel) voiceBtnLabel.textContent = `Стоп (${label})`;
+          if (msgInput) msgInput.placeholder = `Запись голосового: ${label}...`;
+        };
+        updateTimer();
+        if (voiceTickInterval) clearInterval(voiceTickInterval);
+        voiceTickInterval = setInterval(updateTimer, 500);
         if (voiceRecordTimer) clearTimeout(voiceRecordTimer);
         voiceRecordTimer = setTimeout(() => {
           if (mediaRecorder && mediaRecorder.state === 'recording') {
             mediaRecorder.stop();
-            voiceBtn.classList.remove('recording');
+            resetVoiceRecordUI();
           }
         }, 30 * 1000);
       } catch (err) {

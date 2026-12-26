@@ -459,20 +459,26 @@
         fileInput.value = '';
         return;
       }
-      if (isVideo && typeof checkVideoDuration === 'function' && !(await checkVideoDuration(file, 30))) {
-        alert('Максимальная длительность видео — 30 секунд');
-        fileInput.value = '';
-        return;
+      let videoDur = null;
+      if (isVideo && typeof getVideoDuration === 'function') {
+        videoDur = await getVideoDuration(file);
+        if (videoDur !== null && videoDur > 30) {
+          alert(`Видео слишком длинное (${Math.round(videoDur)} сек). Максимум — 30 секунд.`);
+          fileInput.value = '';
+          return;
+        }
       }
       selectedFile = file;
+      const sizeMb = (file.size / 1048576).toFixed(1);
       const previewImg = document.getElementById('previewImg');
       if (isVideo) {
         previewImg.style.display = 'none';
-        document.getElementById('previewName').textContent = `🎬 ${file.name}`;
+        const durLabel = videoDur !== null ? `${Math.round(videoDur)}с / 30с · ` : 'до 30с · ';
+        document.getElementById('previewName').textContent = `🎬 ${file.name} (${durLabel}${sizeMb} / 25 МБ)`;
       } else {
         previewImg.style.display = 'block';
         previewImg.src = URL.createObjectURL(file);
-        document.getElementById('previewName').textContent = file.name;
+        document.getElementById('previewName').textContent = `${file.name} (${sizeMb} / 5 МБ)`;
       }
       previewBar.style.display = 'flex';
     });

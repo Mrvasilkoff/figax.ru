@@ -258,30 +258,35 @@
       return '';
     }
 
-    function checkVideoDuration(file, maxSec = 30) {
+    function getVideoDuration(file) {
       return new Promise((resolve) => {
         if (!file || !file.type || !file.type.startsWith('video/')) {
-          resolve(true);
+          resolve(null);
           return;
         }
         const video = document.createElement('video');
         video.preload = 'metadata';
         const url = URL.createObjectURL(file);
         let settled = false;
-        const done = (ok) => {
+        const done = (dur) => {
           if (settled) return;
           settled = true;
           URL.revokeObjectURL(url);
-          resolve(ok);
+          resolve(dur);
         };
         video.onloadedmetadata = () => {
           const dur = video.duration;
-          done(!Number.isFinite(dur) || dur <= maxSec);
+          done(Number.isFinite(dur) ? dur : null);
         };
-        video.onerror = () => done(true);
-        setTimeout(() => done(true), 3000);
+        video.onerror = () => done(null);
+        setTimeout(() => done(null), 3000);
         video.src = url;
       });
+    }
+
+    async function checkVideoDuration(file, maxSec = 30) {
+      const dur = await getVideoDuration(file);
+      return dur === null || dur <= maxSec;
     }
 
     document.addEventListener('visibilitychange', () => {
