@@ -32,6 +32,22 @@
       sessionStorage.setItem('chat_nickname', currentNickname);
     }
     let currentCity = localStorage.getItem('chat_city') || sessionStorage.getItem('chat_city') || '';
+    let currentCoords = (() => {
+      try { return JSON.parse(localStorage.getItem('chat_coords') || 'null'); } catch (_) { return null; }
+    })();
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      const toRad = (v) => (v * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function formatDistance(km) {
+      if (km < 1) return '< 1 км';
+      if (km < 10) return `~${km.toFixed(1)} км`;
+      return `~${Math.round(km)} км`;
+    }
     let currentFilter = 'all';
     let currentAvatar = localStorage.getItem('chat_avatar') || sessionStorage.getItem('chat_avatar') || '';
     let currentAppIcon = localStorage.getItem('chat_app_icon') || sessionStorage.getItem('chat_app_icon') || '';
@@ -441,7 +457,7 @@
 
       usersFetchPromise = (async () => {
         try {
-          const { data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url, last_seen');
+          const { data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url, last_seen, lat, lon');
           if (!error && Array.isArray(data)) {
             for (const u of data) {
               if (!u || !u.nickname) continue;
@@ -494,7 +510,7 @@
         if (lower === currentNickname.toLowerCase() || seen.has(lower) || hiddenFromSearch.has(lower)) continue;
         if (blockedUsers.some(b => b.toLowerCase() === lower)) continue;
         seen.add(lower);
-        users.push({ nickname: reg.nickname, city: reg.city || '', avatar_url: reg.avatar_url || '', _online: false });
+        users.push({ nickname: reg.nickname, city: reg.city || '', lat: reg.lat ?? null, lon: reg.lon ?? null, avatar_url: reg.avatar_url || '', _online: false });
       }
 
       for (const demo of demoUsers) {
@@ -505,21 +521,50 @@
         }
       }
 
+      if (currentCoords && typeof currentCoords.lat === 'number' && typeof currentCoords.lon === 'number') {
+        for (const u of users) {
+          if (typeof u.lat === 'number' && typeof u.lon === 'number') {
+            u._distKm = calcDistanceKm(currentCoords.lat, currentCoords.lon, u.lat, u.lon);
+          }
+        }
+      }
+
       const query = partnerInput.value.trim().toLowerCase();
-      const filtered = users.filter(u => {
+      let filtered = users.filter(u => {
+        if (currentFilter === 'city') {
+          if (u._distKm == null && !u.city) return false;
+        }
         if (!query) return true;
         const nickMatch = u.nickname.toLowerCase().includes(query);
         const cityMatch = (u.city || '').toLowerCase().includes(query);
         if (currentFilter === 'nick') return nickMatch;
-        if (currentFilter === 'city') return cityMatch;
         return nickMatch || cityMatch;
       });
 
+      if (currentFilter === 'city') {
+        filtered = filtered.slice().sort((a, b) => (a._distKm ?? 999999) - (b._distKm ?? 999999));
+      }
+
       list.innerHTML = '';
+      if (currentFilter === 'city' && !currentCoords) {
+        const promptBox = document.createElement('div');
+        promptBox.className = 'dialogs-empty';
+        promptBox.innerHTML = '<div style="margin-bottom:8px;">Чтобы увидеть людей рядом, разрешите доступ к геолокации</div>';
+        const geoBtn = document.createElement('button');
+        geoBtn.type = 'button';
+        geoBtn.className = 'home-empty-btn';
+        geoBtn.textContent = '📍 Определить геопозицию';
+        geoBtn.onclick = () => {
+          if (typeof requestUserGeolocation === 'function') requestUserGeolocation();
+        };
+        promptBox.appendChild(geoBtn);
+        list.appendChild(promptBox);
+        return;
+      }
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'dialogs-empty';
-        empty.textContent = users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено';
+        empty.textContent = currentFilter === 'city' ? 'Рядом пока никого нет' : (users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено');
         list.appendChild(empty);
         return;
       }
@@ -540,11 +585,14 @@
         name.style.fontWeight = '500';
         name.textContent = `@${u.nickname}`;
         info.appendChild(name);
-        if (u.city && (currentFilter === 'city' || currentFilter === 'all')) {
+        if ((u._distKm != null || u.city) && (currentFilter === 'city' || currentFilter === 'all')) {
           const cityEl = document.createElement('div');
           cityEl.style.fontSize = '12px';
           cityEl.style.color = '#8e8e93';
-          cityEl.textContent = `📍 ${u.city}`;
+          const parts = [];
+          if (u._distKm != null) parts.push(formatDistance(u._distKm));
+          if (u.city) parts.push(u.city);
+          cityEl.textContent = `📍 ${parts.join(' · ')}`;
           info.appendChild(cityEl);
         }
         item.appendChild(info);

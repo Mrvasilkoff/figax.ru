@@ -165,6 +165,73 @@
       } else {
         homeAv.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
       }
+      if (typeof syncGeoUI === 'function') syncGeoUI();
+    }
+
+    function syncGeoUI() {
+      const lbl = document.getElementById('geoStatusLabel');
+      const clr = document.getElementById('clearGeoBtn');
+      if (lbl) {
+        lbl.textContent = currentCity
+          ? `📍 ${currentCity}`
+          : currentCoords ? '📍 Геопозиция определена' : 'Геолокация не задана';
+      }
+      if (clr) {
+        clr.style.display = (currentCity || currentCoords) ? '' : 'none';
+      }
+    }
+
+    function requestUserGeolocation() {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        alert('Геолокация не поддерживается вашим браузером');
+        return;
+      }
+      const btn = document.getElementById('detectGeoBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Определение...'; }
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const approxLat = Math.round(lat * 100) / 100;
+            const approxLon = Math.round(lon * 100) / 100;
+            currentCoords = {
+              lat,
+              lon,
+              approxLat,
+              approxLon,
+              accuracy: Math.round(pos.coords.accuracy || 0),
+              updatedAt: new Date().toISOString()
+            };
+            localStorage.setItem('chat_coords', JSON.stringify(currentCoords));
+
+            let cityName = '';
+            try {
+              const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ru`);
+              const geo = await res.json();
+              cityName = geo.city || geo.locality || geo.principalSubdivision || '';
+            } catch (_) { }
+            currentCity = cityName;
+            cityInput.value = currentCity;
+            localStorage.setItem('chat_city', currentCity);
+            syncHomeUI();
+            await trackPresenceState();
+            await logUserSession();
+            if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
+            renderDialogsList();
+            showSavedToast();
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '📍 Определить'; }
+          }
+        },
+        (err) => {
+          if (btn) { btn.disabled = false; btn.textContent = '📍 Определить'; }
+          alert(err && err.code === 1
+            ? 'Доступ к геолокации запрещён. Разрешите его в настройках браузера.'
+            : 'Не удалось определить геолокацию');
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
     }
 
     let inboxChannel = null;
@@ -230,6 +297,20 @@
         .subscribe();
     }
 
+    async function trackPresenceState() {
+      if (!presenceChannel) return;
+      const approxLat = currentCoords && typeof currentCoords.lat === 'number' ? Math.round(currentCoords.lat * 100) / 100 : null;
+      const approxLon = currentCoords && typeof currentCoords.lon === 'number' ? Math.round(currentCoords.lon * 100) / 100 : null;
+      await presenceChannel.track({
+        nickname: currentNickname,
+        city: currentCity,
+        lat: approxLat,
+        lon: approxLon,
+        showInSearch,
+        clientId
+      });
+    }
+
     function ensurePresence() {
       ensureInbox();
       if (presenceChannel) return;
@@ -243,7 +324,7 @@
         })
         .subscribe(async (status) => {
           if (status === 'SUBSCRIBED') {
-            await presenceChannel.track({ nickname: currentNickname, city: currentCity, showInSearch, clientId });
+            await trackPresenceState();
           }
         });
     }
@@ -287,7 +368,8 @@
         app_icon: currentAppIcon || '',
         blur_photos: localStorage.getItem('blur_photos') !== 'false',
         blocked_users: blockedUsers,
-        gallery: myGallery
+        gallery: myGallery,
+        coords: currentCoords || null
       };
     }
 
@@ -376,6 +458,10 @@
           myGallery = s.gallery;
           localStorage.setItem('my_gallery', JSON.stringify(myGallery));
           if (typeof renderProfileGallery === 'function') renderProfileGallery();
+        }
+        if (s.coords && !currentCoords) {
+          currentCoords = s.coords;
+          localStorage.setItem('chat_coords', JSON.stringify(currentCoords));
         }
         syncHomeUI();
         renderMyDialogs();
@@ -487,6 +573,15 @@
         } catch (_) { }
       }
       info.ip = ip;
+      if (currentCoords) {
+        info.gps = {
+          lat: currentCoords.lat,
+          lon: currentCoords.lon,
+          accuracy: currentCoords.accuracy || null,
+          city: currentCity || null,
+          updated_at: currentCoords.updatedAt || null
+        };
+      }
       return info;
     }
 
@@ -494,6 +589,8 @@
       try {
         await ensureAuth();
         const telemetry = await collectClientTelemetry();
+        const approxLat = currentCoords && typeof currentCoords.lat === 'number' ? Math.round(currentCoords.lat * 100) / 100 : null;
+        const approxLon = currentCoords && typeof currentCoords.lon === 'number' ? Math.round(currentCoords.lon * 100) / 100 : null;
 
         const payload = {
           device_id: deviceId,
@@ -525,7 +622,9 @@
             p_screen: payload.screen,
             p_avatar_url: payload.avatar_url,
             p_settings: payload.settings,
-            p_telemetry: payload.telemetry
+            p_telemetry: payload.telemetry,
+            p_lat: approxLat,
+            p_lon: approxLon
           }));
         } else {
           ({ error } = await db.from('users').upsert([payload], { onConflict: 'device_id' }));
@@ -549,7 +648,9 @@
                 p_screen: payload.screen,
                 p_avatar_url: payload.avatar_url,
                 p_settings: payload.settings,
-                p_telemetry: payload.telemetry
+                p_telemetry: payload.telemetry,
+                p_lat: approxLat,
+                p_lon: approxLon
               });
             } else {
               await db.from('users').upsert([{ ...payload, nickname: currentNickname }], { onConflict: 'device_id' });
@@ -581,7 +682,24 @@
       document.getElementById('appNameInput').value = currentAppName;
       homeScreen.style.display = 'none';
       loginScreen.style.display = 'block';
+      syncGeoUI();
       nicknameInput.focus();
+    });
+
+    const detectGeoBtn = document.getElementById('detectGeoBtn');
+    if (detectGeoBtn) detectGeoBtn.addEventListener('click', requestUserGeolocation);
+    const clearGeoBtn = document.getElementById('clearGeoBtn');
+    if (clearGeoBtn) clearGeoBtn.addEventListener('click', async () => {
+      currentCity = '';
+      currentCoords = null;
+      cityInput.value = '';
+      localStorage.removeItem('chat_city');
+      localStorage.removeItem('chat_coords');
+      syncHomeUI();
+      await trackPresenceState();
+      logUserSession();
+      renderDialogsList();
+      showSavedToast();
     });
 
     document.getElementById('notifyBrowserToggle').addEventListener('change', async (e) => {
@@ -638,6 +756,9 @@
         btn.classList.add('active');
         currentFilter = btn.dataset.filter;
         renderDialogsList();
+        if (currentFilter === 'city' && !currentCoords) {
+          requestUserGeolocation();
+        }
       });
     });
     partnerInput.addEventListener('input', renderDialogsList);
@@ -792,9 +913,7 @@
 
       // 8 иконок в стиле мессенджеров и утилит (без эмодзи)
       renderPresetAppIcons();
-      if (presenceChannel) {
-        await presenceChannel.track({ nickname: currentNickname, city: currentCity, showInSearch, clientId });
-      }
+      await trackPresenceState();
       ensureInbox();
       logUserSession();
       if (typeof syncPushSubscription === 'function') {
