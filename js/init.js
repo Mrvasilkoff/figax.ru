@@ -124,8 +124,8 @@
       const textEl = document.getElementById('updateBannerText');
       if (textEl) {
         textEl.textContent = newVersion
-          ? `Доступна новая версия (${newVersion})`
-          : 'Доступно обновление приложения';
+          ? `Вышла новая версия (${newVersion}). Нажмите, чтобы обновить приложение.`
+          : 'Вышла новая версия. Нажмите, чтобы обновить приложение.';
       }
       banner.style.display = 'flex';
     }
@@ -153,11 +153,6 @@
 
     const updateBannerBtn = document.getElementById('updateBannerBtn');
     if (updateBannerBtn) updateBannerBtn.addEventListener('click', applyAppUpdate);
-    const updateBannerClose = document.getElementById('updateBannerClose');
-    if (updateBannerClose) updateBannerClose.addEventListener('click', () => {
-      const b = document.getElementById('updateBanner');
-      if (b) b.style.display = 'none';
-    });
     const forceUpdateBtn = document.getElementById('forceUpdateBtn');
     if (forceUpdateBtn) forceUpdateBtn.addEventListener('click', () => applyAppUpdate());
 

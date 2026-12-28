@@ -1,7 +1,7 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20261228-1';
+    const APP_VERSION = '20261228-2';
 
     function isAutomatedClient() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
