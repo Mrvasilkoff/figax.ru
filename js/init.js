@@ -85,6 +85,7 @@
 
     let lastTouchAt = 0;
     function touchLastSeen(force = false) {
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       try {
         const now = Date.now();
         if (!force && now - lastTouchAt < 45000) return;
@@ -94,6 +95,71 @@
         }
       } catch (_) {}
     }
+
+    async function applyAppUpdate() {
+      const btn = document.getElementById('updateBannerBtn');
+      const profBtn = document.getElementById('forceUpdateBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Обновляем...'; }
+      if (profBtn) { profBtn.disabled = true; profBtn.textContent = 'Обновление...'; }
+      try {
+        if (typeof caches !== 'undefined' && caches.keys) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const reg of regs) {
+            if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            await reg.unregister().catch(() => {});
+          }
+        }
+      } catch (_) { }
+      const base = window.location.pathname || '/';
+      window.location.replace(`${base}?upd=${Date.now()}`);
+    }
+
+    function showUpdateBanner(newVersion) {
+      const banner = document.getElementById('updateBanner');
+      if (!banner) return;
+      const textEl = document.getElementById('updateBannerText');
+      if (textEl) {
+        textEl.textContent = newVersion
+          ? `Доступна новая версия (${newVersion})`
+          : 'Доступно обновление приложения';
+      }
+      banner.style.display = 'flex';
+    }
+    window.showUpdateBanner = showUpdateBanner;
+
+    let lastUpdateCheckAt = 0;
+    async function checkAppUpdate(manual = false) {
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
+      const now = Date.now();
+      if (!manual && now - lastUpdateCheckAt < 60000) return;
+      lastUpdateCheckAt = now;
+      try {
+        const res = await fetch(`./version.json?t=${now}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.version && typeof APP_VERSION !== 'undefined' && data.version !== APP_VERSION) {
+          showUpdateBanner(data.version);
+        } else if (manual) {
+          await applyAppUpdate();
+        }
+      } catch (_) {
+        if (manual) await applyAppUpdate();
+      }
+    }
+
+    const updateBannerBtn = document.getElementById('updateBannerBtn');
+    if (updateBannerBtn) updateBannerBtn.addEventListener('click', applyAppUpdate);
+    const updateBannerClose = document.getElementById('updateBannerClose');
+    if (updateBannerClose) updateBannerClose.addEventListener('click', () => {
+      const b = document.getElementById('updateBanner');
+      if (b) b.style.display = 'none';
+    });
+    const forceUpdateBtn = document.getElementById('forceUpdateBtn');
+    if (forceUpdateBtn) forceUpdateBtn.addEventListener('click', () => applyAppUpdate());
 
     // Авто-переподключение Realtime при возврате из фона (актуально для PWA на iOS)
     function reconnectRealtimeOnResume() {
@@ -110,14 +176,19 @@
           ensurePresence();
         }
         touchLastSeen();
+        checkAppUpdate();
         if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
       } catch (e) {}
     }
     document.addEventListener('visibilitychange', reconnectRealtimeOnResume);
     window.addEventListener('online', reconnectRealtimeOnResume);
     window.addEventListener('pagehide', () => touchLastSeen(true));
+    checkAppUpdate();
     setInterval(() => {
-      if (!document.hidden) touchLastSeen();
+      if (!document.hidden) {
+        touchLastSeen();
+        checkAppUpdate();
+      }
     }, 60000);
 
     // Настройка размытия фото в чате

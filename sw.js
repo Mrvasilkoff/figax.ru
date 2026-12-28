@@ -1,4 +1,4 @@
-const CACHE_NAME = 'figax-cache-v9';
+const CACHE_NAME = 'figax-cache-20261228-1';
 const ASSETS = [
   './',
   './index.html',
@@ -28,10 +28,17 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/version.json') || url.pathname === '/version.json') return;
 
   event.respondWith(
     fetch(event.request, { cache: 'no-cache' })

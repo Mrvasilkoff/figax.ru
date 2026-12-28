@@ -1,6 +1,13 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
+    const APP_VERSION = '20261228-1';
+
+    function isAutomatedClient() {
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      if (typeof navigator !== 'undefined' && navigator.webdriver) return true;
+      return /bot|crawler|spider|webindexer|facebookexternalhit|facebot|whatsapp|telegrambot|slackbot|discordbot|vkshare|twitterbot|linkedinbot|applebot|bingbot|yandex|headless/i.test(ua);
+    }
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let clientId = sessionStorage.getItem('chat_client_id');

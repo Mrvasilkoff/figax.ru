@@ -312,6 +312,7 @@
     }
 
     function ensurePresence() {
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       ensureInbox();
       if (presenceChannel) return;
       presenceChannel = db.channel('online-users', {
@@ -335,6 +336,7 @@
     // Анонимная авторизация Supabase Auth (выдаёт защищённый токен auth.uid())
     let authUserId = null;
     async function ensureAuth() {
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       try {
         const { data: { session } } = await db.auth.getSession();
         if (session && session.user) {
@@ -374,6 +376,7 @@
     }
 
     async function loadMyAccountFromDb() {
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       try {
         await ensureAuth();
         if (!db || typeof db.rpc !== 'function') return;
@@ -586,6 +589,7 @@
     }
 
     async function logUserSession() {
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       try {
         await ensureAuth();
         const telemetry = await collectClientTelemetry();
