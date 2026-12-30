@@ -1,7 +1,7 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20261230-8';
+    const APP_VERSION = '20261230-9';
 
     function isAutomatedClient() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
@@ -637,20 +637,17 @@
 
         item.onclick = () => {
           const isDemo = demoUsers.some(d => d.nickname.toLowerCase() === u.nickname.toLowerCase());
-          if (!isUserOnline && !isDemo) {
+          if (isDemo) {
+            inviteStatus.set(u.nickname.toLowerCase(), 'accepted');
+            renderDialogsList();
             searchStatus.textContent = '';
             startPrivateChat(u.nickname);
             return;
           }
-          if (typeof sendInboxSignal === 'function') {
-            sendInboxSignal(u.nickname, 'chat_invite', { from: currentNickname, to: u.nickname });
-          }
-          searchStatus.textContent = '';
-          startPrivateChat(u.nickname);
-
-          if (isDemo) {
-            inviteStatus.set(u.nickname.toLowerCase(), 'accepted');
-            renderDialogsList();
+          if (typeof initiateChatInvite === 'function') {
+            initiateChatInvite(u.nickname);
+          } else {
+            startPrivateChat(u.nickname);
           }
         };
         list.appendChild(item);

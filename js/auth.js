@@ -249,6 +249,45 @@
       });
     }
 
+    function showInviteToast(fromNick) {
+      if (!fromNick) return;
+      if (blockedUsers.some(b => b.toLowerCase() === fromNick.toLowerCase())) return;
+      if (currentPartner && currentPartner.toLowerCase() === fromNick.toLowerCase()) return;
+      const toast = document.getElementById('inviteToast');
+      if (!toast) return;
+      document.getElementById('inviteText').textContent = `@${fromNick} хочет начать с вами чат`;
+      toast.style.display = 'block';
+      if (document.hidden) {
+        playNotifySound();
+        showBrowserNotify('Figax', `@${fromNick} хочет начать с вами чат`);
+      }
+      document.getElementById('inviteAcceptBtn').onclick = async () => {
+        toast.style.display = 'none';
+        if (db && typeof db.rpc === 'function') {
+          try { await db.rpc('respond_chat_invite', { partner_nick: fromNick, accept: true }); } catch (_) { }
+        }
+        sendInboxSignal(fromNick, 'chat_accept', { from: currentNickname, to: fromNick });
+        startPrivateChat(fromNick);
+      };
+      document.getElementById('inviteDeclineBtn').onclick = async () => {
+        toast.style.display = 'none';
+        if (db && typeof db.rpc === 'function') {
+          try { await db.rpc('respond_chat_invite', { partner_nick: fromNick, accept: false }); } catch (_) { }
+        }
+        sendInboxSignal(fromNick, 'chat_decline', { from: currentNickname, to: fromNick });
+      };
+    }
+
+    async function loadPendingInvites() {
+      if (!db || typeof db.rpc !== 'function') return;
+      try {
+        const { data, error } = await db.rpc('get_pending_invites');
+        if (!error && Array.isArray(data) && data.length > 0 && data[0].from_nick) {
+          showInviteToast(data[0].from_nick);
+        }
+      } catch (_) { }
+    }
+
     function ensureInbox() {
       const targetNick = currentNickname.toLowerCase();
       if (inboxChannel && inboxNick === targetNick) return;
@@ -261,24 +300,7 @@
       inboxChannel
         .on('broadcast', { event: 'chat_invite' }, ({ payload }) => {
           if (!payload || !payload.to || payload.to.toLowerCase() !== currentNickname.toLowerCase()) return;
-          if (blockedUsers.some(b => b.toLowerCase() === payload.from.toLowerCase())) return;
-          if (currentPartner && currentPartner.toLowerCase() === payload.from.toLowerCase()) return;
-          const toast = document.getElementById('inviteToast');
-          document.getElementById('inviteText').textContent = `@${payload.from} хочет начать с вами чат`;
-          toast.style.display = 'block';
-          if (document.hidden) {
-            playNotifySound();
-            showBrowserNotify('Figax', `@${payload.from} хочет начать с вами чат`);
-          }
-          document.getElementById('inviteAcceptBtn').onclick = () => {
-            toast.style.display = 'none';
-            sendInboxSignal(payload.from, 'chat_accept', { from: currentNickname, to: payload.from });
-            startPrivateChat(payload.from);
-          };
-          document.getElementById('inviteDeclineBtn').onclick = () => {
-            toast.style.display = 'none';
-            sendInboxSignal(payload.from, 'chat_decline', { from: currentNickname, to: payload.from });
-          };
+          showInviteToast(payload.from);
         })
         .on('broadcast', { event: 'chat_accept' }, ({ payload }) => {
           if (!payload || !payload.to || payload.to.toLowerCase() !== currentNickname.toLowerCase()) return;
@@ -457,6 +479,7 @@
         await trackPresenceState();
         if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
         if (typeof loadMyDialogsFromDb === 'function') loadMyDialogsFromDb();
+        loadPendingInvites();
         if (notifyBrowserEnabled && typeof syncPushSubscription === 'function') {
           syncPushSubscription(true);
         }
@@ -833,6 +856,7 @@
       await logUserSession();
       if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
       if (typeof loadMyDialogsFromDb === 'function') loadMyDialogsFromDb();
+      loadPendingInvites();
       if (notifyBrowserEnabled && typeof syncPushSubscription === 'function') {
         syncPushSubscription(true);
       }

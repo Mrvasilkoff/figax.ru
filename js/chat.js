@@ -1,3 +1,26 @@
+    async function initiateChatInvite(partnerNick) {
+      if (!partnerNick) return;
+      if (db && typeof db.rpc === 'function') {
+        try {
+          const { data: info, error } = await db.rpc('request_chat_invite', { partner_nick: partnerNick });
+          if (!error && info && info.status === 'accepted') {
+            inviteStatus.set(partnerNick.toLowerCase(), 'accepted');
+            renderDialogsList();
+            searchStatus.textContent = '';
+            startPrivateChat(partnerNick);
+            return;
+          }
+        } catch (_) { }
+      }
+      if (typeof sendInboxSignal === 'function') {
+        sendInboxSignal(partnerNick, 'chat_invite', { from: currentNickname, to: partnerNick });
+      }
+      inviteStatus.set(partnerNick.toLowerCase(), 'pending');
+      renderDialogsList();
+      searchStatus.style.color = '#007aff';
+      searchStatus.textContent = `Ожидание ответа от @${partnerNick}...`;
+    }
+
     async function findAndStartChat() {
       const target = partnerInput.value.trim();
       searchStatus.textContent = '';
@@ -25,11 +48,7 @@
       }
 
       if (matchedNick) {
-        if (typeof sendInboxSignal === 'function') {
-          sendInboxSignal(matchedNick, 'chat_invite', { from: currentNickname, to: matchedNick });
-        }
-        searchStatus.textContent = '';
-        startPrivateChat(matchedNick);
+        await initiateChatInvite(matchedNick);
         return;
       }
 
@@ -39,7 +58,7 @@
       const offlineMatch = (typeof registeredUsers !== 'undefined' ? registeredUsers : [])
         .find(u => u.nickname && u.nickname.toLowerCase() === target.toLowerCase());
       if (offlineMatch) {
-        startPrivateChat(offlineMatch.nickname);
+        await initiateChatInvite(offlineMatch.nickname);
         return;
       }
 
