@@ -493,6 +493,41 @@
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) logoutBtn.addEventListener('click', logoutAccount);
 
+    async function handleChangePassword() {
+      const inputEl = document.getElementById('newPasswordInput');
+      const statusEl = document.getElementById('changePasswordStatus');
+      const btnEl = document.getElementById('changePasswordBtn');
+      const newPassword = inputEl ? inputEl.value : '';
+      const setStatus = (msg, ok = false) => {
+        if (!statusEl) return;
+        statusEl.style.color = ok ? '#34c759' : '#ff3b30';
+        statusEl.textContent = msg || '';
+      };
+      if (newPassword.length < 6) {
+        setStatus('Пароль должен быть не короче 6 символов');
+        return;
+      }
+      if (btnEl) btnEl.disabled = true;
+      setStatus('');
+      try {
+        const { error } = await db.auth.updateUser({ password: newPassword });
+        if (error) {
+          setStatus(error.message || 'Не удалось обновить пароль');
+          return;
+        }
+        if (inputEl) inputEl.value = '';
+        setStatus('Пароль обновлён ✓', true);
+        showSavedToast();
+      } catch (_) {
+        setStatus('Ошибка соединения. Попробуйте ещё раз.');
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    const changePasswordBtn = document.getElementById('changePasswordBtn');
+    if (changePasswordBtn) changePasswordBtn.addEventListener('click', handleChangePassword);
+
     // Постоянный ID устройства (localStorage) и запись/обновление в таблице users
     let deviceId = localStorage.getItem('anonchat_device_id');
     if (!deviceId) {
