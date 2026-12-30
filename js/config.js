@@ -1,7 +1,7 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20261230-6';
+    const APP_VERSION = '20261230-7';
 
     function isAutomatedClient() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
@@ -568,25 +568,10 @@
       }
 
       list.innerHTML = '';
-      if (currentFilter === 'city' && !currentCoords) {
-        const promptBox = document.createElement('div');
-        promptBox.className = 'dialogs-empty';
-        promptBox.innerHTML = '<div style="margin-bottom:8px;">Чтобы увидеть людей рядом, разрешите доступ к геолокации</div>';
-        const geoBtn = document.createElement('button');
-        geoBtn.type = 'button';
-        geoBtn.className = 'home-empty-btn';
-        geoBtn.textContent = '📍 Определить геопозицию';
-        geoBtn.onclick = () => {
-          if (typeof requestUserGeolocation === 'function') requestUserGeolocation();
-        };
-        promptBox.appendChild(geoBtn);
-        list.appendChild(promptBox);
-        return;
-      }
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'dialogs-empty';
-        empty.textContent = currentFilter === 'city' ? 'Рядом пока никого нет' : (users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено');
+        empty.textContent = currentFilter === 'city' ? 'Пользователей с указанным городом пока нет' : (users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено');
         list.appendChild(empty);
         return;
       }
