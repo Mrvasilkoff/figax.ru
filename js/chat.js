@@ -28,8 +28,8 @@
         if (typeof sendInboxSignal === 'function') {
           sendInboxSignal(matchedNick, 'chat_invite', { from: currentNickname, to: matchedNick });
         }
-        searchStatus.style.color = '#007aff';
-        searchStatus.textContent = `Ожидание ответа от @${matchedNick}...`;
+        searchStatus.textContent = '';
+        startPrivateChat(matchedNick);
         return;
       }
 

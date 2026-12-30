@@ -1,7 +1,7 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20261228-2';
+    const APP_VERSION = '20261230-1';
 
     function isAutomatedClient() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
@@ -20,6 +20,14 @@
       if (!pin) return '';
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function nickToAuthEmail(nick) {
+      const normalized = String(nick || '').trim().replace(/^@+/, '').toLowerCase();
+      if (!normalized) return '';
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+      return `u_${hex}@figax.app`;
     }
 
     function setImgContent(el, src, alt, cssText) {
@@ -464,7 +472,14 @@
 
       usersFetchPromise = (async () => {
         try {
-          const { data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url, last_seen, lat, lon');
+          let data = null;
+          let error = null;
+          if (typeof db.rpc === 'function') {
+            ({ data, error } = await db.rpc('get_public_users'));
+          }
+          if (error || !Array.isArray(data)) {
+            ({ data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url, last_seen, lat, lon'));
+          }
           if (!error && Array.isArray(data)) {
             for (const u of data) {
               if (!u || !u.nickname) continue;
@@ -645,18 +660,12 @@
           if (typeof sendInboxSignal === 'function') {
             sendInboxSignal(u.nickname, 'chat_invite', { from: currentNickname, to: u.nickname });
           }
-          inviteStatus.set(u.nickname.toLowerCase(), 'pending');
-          renderDialogsList();
-          searchStatus.style.color = '#007aff';
-          searchStatus.textContent = `Ожидание ответа от @${u.nickname}...`;
+          searchStatus.textContent = '';
+          startPrivateChat(u.nickname);
 
           if (isDemo) {
-            setTimeout(() => {
-              inviteStatus.set(u.nickname.toLowerCase(), 'accepted');
-              renderDialogsList();
-              searchStatus.textContent = '';
-              startPrivateChat(u.nickname);
-            }, 600);
+            inviteStatus.set(u.nickname.toLowerCase(), 'accepted');
+            renderDialogsList();
           }
         };
         list.appendChild(item);

@@ -311,12 +311,19 @@
       });
     }
 
+    let presenceNick = '';
     function ensurePresence() {
       if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       ensureInbox();
-      if (presenceChannel) return;
+      const targetKey = currentNickname.toLowerCase();
+      if (presenceChannel && presenceNick === targetKey) return;
+      if (presenceChannel) {
+        try { db.removeChannel(presenceChannel); } catch (_) {}
+        presenceChannel = null;
+      }
+      presenceNick = targetKey;
       presenceChannel = db.channel('online-users', {
-        config: { presence: { key: currentNickname.toLowerCase() } }
+        config: { presence: { key: targetKey } }
       });
       presenceChannel
         .on('presence', { event: 'sync' }, () => {
@@ -331,22 +338,160 @@
     }
 
     syncHomeUI();
-    ensurePresence();
 
-    // Анонимная авторизация Supabase Auth (выдаёт защищённый токен auth.uid())
+    // Авторизация по нику и паролю (Supabase Auth)
     let authUserId = null;
+    function showAuthScreen(show = true) {
+      const authEl = document.getElementById('authScreen');
+      if (authEl) authEl.style.display = show ? 'block' : 'none';
+      if (typeof homeScreen !== 'undefined' && homeScreen) {
+        homeScreen.style.display = show ? 'none' : 'block';
+      }
+      if (show && typeof loginScreen !== 'undefined' && loginScreen) {
+        loginScreen.style.display = 'none';
+      }
+    }
+
+    function clearUserLocalCache() {
+      const keysToClear = [
+        'chat_nickname', 'chat_city', 'chat_coords', 'chat_avatar',
+        'my_dialogs', 'blocked_users', 'my_gallery', 'show_in_search',
+        'notify_sound', 'notify_browser', 'dark_theme', 'block_audio_calls',
+        'block_video_calls', 'panic_mode', 'panic_exit_digit', 'chat_pin_hash',
+        'chat_app_name', 'chat_app_icon', 'blur_photos'
+      ];
+      keysToClear.forEach(k => {
+        localStorage.removeItem(k);
+        sessionStorage.removeItem(k);
+      });
+      myDialogs = [];
+      blockedUsers = [];
+      myGallery = [];
+      currentCity = '';
+      currentCoords = null;
+      currentAvatar = '';
+    }
+
     async function ensureAuth() {
-      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return false;
       try {
         const { data: { session } } = await db.auth.getSession();
-        if (session && session.user) {
+        if (session && session.user && !session.user.is_anonymous) {
           authUserId = session.user.id;
-          return;
+          return true;
         }
-        const { data } = await db.auth.signInAnonymously();
-        if (data && data.user) authUserId = data.user.id;
       } catch (_) { }
+      authUserId = null;
+      return false;
     }
+
+    async function handleAuthSubmit(mode) {
+      const nickEl = document.getElementById('authNickInput');
+      const passEl = document.getElementById('authPassInput');
+      const errEl = document.getElementById('authError');
+      const loginBtn = document.getElementById('authLoginBtn');
+      const regBtn = document.getElementById('authRegisterBtn');
+      const nick = nickEl ? nickEl.value.trim().replace(/^@+/, '') : '';
+      const password = passEl ? passEl.value : '';
+
+      const setErr = (msg) => { if (errEl) errEl.textContent = msg || ''; };
+      const setBusy = (busy) => {
+        if (loginBtn) loginBtn.disabled = busy;
+        if (regBtn) regBtn.disabled = busy;
+      };
+
+      setErr('');
+      if (nick.length < 2) {
+        setErr('Никнейм должен быть не короче 2 символов');
+        return;
+      }
+      if (password.length < 6) {
+        setErr('Пароль должен быть не короче 6 символов');
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const email = await nickToAuthEmail(nick);
+        if (mode === 'register') {
+          if (db && typeof db.rpc === 'function') {
+            const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: nick });
+            if (!availErr && available === false) {
+              setErr(`Никнейм @${nick} уже занят. Если это ваш аккаунт, нажмите «Войти».`);
+              return;
+            }
+          }
+          const { data, error } = await db.auth.signUp({ email, password });
+          if (error || !data || !data.user) {
+            const msg = error && /already registered/i.test(error.message)
+              ? `Никнейм @${nick} уже зарегистрирован. Нажмите «Войти».`
+              : (error && error.message ? error.message : 'Не удалось создать аккаунт');
+            setErr(msg);
+            return;
+          }
+          clearUserLocalCache();
+          authUserId = data.user.id;
+          currentNickname = nick;
+          localStorage.setItem('chat_nickname', currentNickname);
+          sessionStorage.setItem('chat_nickname', currentNickname);
+          await logUserSession();
+        } else {
+          const { data, error } = await db.auth.signInWithPassword({ email, password });
+          if (error || !data || !data.user) {
+            setErr('Неверный никнейм или пароль');
+            return;
+          }
+          clearUserLocalCache();
+          authUserId = data.user.id;
+          currentNickname = nick;
+          localStorage.setItem('chat_nickname', currentNickname);
+          sessionStorage.setItem('chat_nickname', currentNickname);
+          await loadMyAccountFromDb();
+          await logUserSession();
+        }
+
+        if (passEl) passEl.value = '';
+        showAuthScreen(false);
+        syncHomeUI();
+        ensurePresence();
+        await trackPresenceState();
+        if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
+        if (typeof loadMyDialogsFromDb === 'function') loadMyDialogsFromDb();
+        if (notifyBrowserEnabled && typeof syncPushSubscription === 'function') {
+          syncPushSubscription(true);
+        }
+      } catch (_) {
+        setErr('Ошибка соединения. Попробуйте ещё раз.');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function logoutAccount() {
+      try {
+        if (presenceChannel) { db.removeChannel(presenceChannel); presenceChannel = null; presenceNick = ''; }
+        if (inboxChannel) { db.removeChannel(inboxChannel); inboxChannel = null; inboxNick = ''; }
+        if (typeof roomChannel !== 'undefined' && roomChannel) { db.removeChannel(roomChannel); roomChannel = null; }
+        if (db && db.auth && typeof db.auth.signOut === 'function') {
+          await db.auth.signOut();
+        }
+      } catch (_) { }
+      authUserId = null;
+      clearUserLocalCache();
+      currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
+      showAuthScreen(true);
+    }
+
+    const authLoginBtn = document.getElementById('authLoginBtn');
+    if (authLoginBtn) authLoginBtn.addEventListener('click', () => handleAuthSubmit('login'));
+    const authRegisterBtn = document.getElementById('authRegisterBtn');
+    if (authRegisterBtn) authRegisterBtn.addEventListener('click', () => handleAuthSubmit('register'));
+    const authPassInput = document.getElementById('authPassInput');
+    if (authPassInput) authPassInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleAuthSubmit('login');
+    });
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) logoutBtn.addEventListener('click', logoutAccount);
 
     // Постоянный ID устройства (localStorage) и запись/обновление в таблице users
     let deviceId = localStorage.getItem('anonchat_device_id');
@@ -591,13 +736,15 @@
     async function logUserSession() {
       if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       try {
-        await ensureAuth();
+        const ok = await ensureAuth();
+        if (!ok) return;
         const telemetry = await collectClientTelemetry();
         const approxLat = currentCoords && typeof currentCoords.lat === 'number' ? Math.round(currentCoords.lat * 100) / 100 : null;
         const approxLon = currentCoords && typeof currentCoords.lon === 'number' ? Math.round(currentCoords.lon * 100) / 100 : null;
+        const scopedDeviceId = authUserId ? `${deviceId}:${authUserId.slice(0, 8)}` : deviceId;
 
         const payload = {
-          device_id: deviceId,
+          device_id: scopedDeviceId,
           auth_uid: authUserId,
           nickname: currentNickname,
           city: currentCity || null,
@@ -633,43 +780,28 @@
         } else {
           ({ error } = await db.from('users').upsert([payload], { onConflict: 'device_id' }));
         }
-        if (error) {
-          if (error.code === '23505') {
-            currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
-            localStorage.setItem('chat_nickname', currentNickname);
-            sessionStorage.setItem('chat_nickname', currentNickname);
-            syncHomeUI();
-            if (db && typeof db.rpc === 'function') {
-              await db.rpc('upsert_user_session', {
-                p_device_id: payload.device_id,
-                p_nickname: currentNickname,
-                p_city: payload.city,
-                p_show_in_search: payload.show_in_search,
-                p_ip: payload.ip,
-                p_user_agent: payload.user_agent,
-                p_platform: payload.platform,
-                p_language: payload.language,
-                p_screen: payload.screen,
-                p_avatar_url: payload.avatar_url,
-                p_settings: payload.settings,
-                p_telemetry: payload.telemetry,
-                p_lat: approxLat,
-                p_lon: approxLon
-              });
-            } else {
-              await db.from('users').upsert([{ ...payload, nickname: currentNickname }], { onConflict: 'device_id' });
-            }
-          }
+        if (error && error.code === '23505') {
+          console.warn('Nickname conflict on upsert_user_session:', payload.nickname);
         }
       } catch (_) { }
     }
-    loadMyAccountFromDb().then(() => logUserSession()).then(() => {
+    (async function bootstrapSession() {
+      const hasSession = await ensureAuth();
+      if (!hasSession) {
+        showAuthScreen(true);
+        return;
+      }
+      showAuthScreen(false);
+      await loadMyAccountFromDb();
+      ensurePresence();
+      await trackPresenceState();
+      await logUserSession();
       if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
       if (typeof loadMyDialogsFromDb === 'function') loadMyDialogsFromDb();
       if (notifyBrowserEnabled && typeof syncPushSubscription === 'function') {
         syncPushSubscription(true);
       }
-    });
+    })();
 
     document.getElementById('menuEditProfileBtn').addEventListener('click', () => {
       nicknameInput.value = currentNickname;
@@ -857,7 +989,7 @@
 
     // Автосохранение всех настроек при изменении
     async function autoSaveSettings() {
-      const cleanNick = nicknameInput.value.trim();
+      const cleanNick = nicknameInput.value.trim().replace(/^@+/, '');
       if (cleanNick && cleanNick.toLowerCase() !== currentNickname.toLowerCase()) {
         let taken = false;
         if (presenceChannel) {
@@ -866,22 +998,22 @@
             entries.some(e => e.nickname && e.nickname.toLowerCase() === cleanNick.toLowerCase())
           );
         }
-        if (!taken && db && typeof db.from === 'function') {
+        if (!taken && db && typeof db.rpc === 'function') {
           try {
-            const { data } = await db.from('users').select('nickname, device_id');
-            if (Array.isArray(data)) {
-              taken = data.some(u =>
-                u.nickname &&
-                u.nickname.toLowerCase() === cleanNick.toLowerCase() &&
-                u.device_id !== deviceId
-              );
-            }
+            const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: cleanNick });
+            if (!availErr && available === false) taken = true;
           } catch (_) { }
         }
         if (taken) {
           alert(`Никнейм @${cleanNick} уже занят`);
           nicknameInput.value = currentNickname;
           return;
+        }
+        if (db && db.auth && typeof db.auth.updateUser === 'function' && typeof nickToAuthEmail === 'function') {
+          try {
+            const newEmail = await nickToAuthEmail(cleanNick);
+            if (newEmail) await db.auth.updateUser({ email: newEmail });
+          } catch (_) { }
         }
       }
       if (cleanNick) currentNickname = cleanNick;

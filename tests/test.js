@@ -295,7 +295,19 @@ const tests = [
   ['setupPeer', async () => { await sandbox.setupPeer(false, true); }],
   ['startCall', async () => { await sandbox.startCall(false); }],
   ['endCallUI', () => sandbox.endCallUI()],
-  ['openPanicScreen', () => sandbox.openPanicScreen()]
+  ['openPanicScreen', () => sandbox.openPanicScreen()],
+  ['nickToAuthEmail', async () => {
+    const e1 = await sandbox.nickToAuthEmail('Sondero');
+    const e2 = await sandbox.nickToAuthEmail(' @sondero ');
+    assert.strictEqual(e1, e2);
+    assert.ok(/^u_[0-9a-f]{32}@figax\.app$/.test(e1));
+    const eRu = await sandbox.nickToAuthEmail('Анна_99');
+    assert.ok(/^u_[0-9a-f]{32}@figax\.app$/.test(eRu));
+  }],
+  ['logoutAccount', async () => {
+    await sandbox.logoutAccount();
+    assert.strictEqual(sandbox.document.getElementById('authScreen').style.display, 'block');
+  }]
 ];
 
 (async () => {

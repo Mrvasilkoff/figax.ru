@@ -52,6 +52,24 @@
   </div>
 
   <!-- Главное меню -->
+  <!-- Экран входа / регистрации (Ник + Пароль) -->
+  <div class="login-card" id="authScreen" style="display: none;">
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+      <div style="width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(175,82,222,0.35); font-size: 20px; background: #AF52DE; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;">Ф</div>
+      <div style="text-align: left;">
+        <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.3px; color: #1c1c1e;">Figax</div>
+        <div style="font-size: 12px; color: #8e8e93;">Один ник и пароль для всех устройств</div>
+      </div>
+    </div>
+    <input type="text" id="authNickInput" placeholder="Никнейм" maxlength="30" autocomplete="username" style="margin-bottom: 8px;">
+    <input type="password" id="authPassInput" placeholder="Пароль (минимум 6 символов)" maxlength="64" autocomplete="current-password" style="margin-bottom: 8px;">
+    <p id="authError" style="margin: 4px 0 10px; font-size: 13px; color: #ff3b30; min-height: 18px; text-align: left;"></p>
+    <div style="display: flex; gap: 8px;">
+      <button type="button" id="authLoginBtn" style="flex: 1; margin: 0;">Войти</button>
+      <button type="button" id="authRegisterBtn" style="flex: 1; margin: 0; background: rgba(0, 122, 255, 0.12); color: #007aff;">Регистрация</button>
+    </div>
+  </div>
+
   <div class="login-card" id="homeScreen">
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
       <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
@@ -346,6 +364,8 @@
 
     <button type="button" id="forceUpdateBtn"
       style="margin-top: 14px; background: rgba(0, 122, 255, 0.12); color: #007aff;">Обновить приложение и сбросить кэш</button>
+    <button type="button" id="logoutBtn"
+      style="margin-top: 8px; background: rgba(255, 149, 0, 0.14); color: #ff9500;">Выйти из аккаунта</button>
     <button type="button" id="resetAllBtn"
       style="margin-top: 8px; background: rgba(255, 59, 48, 0.12); color: #ff3b30;">Сбросить все данные</button>
   </div>
