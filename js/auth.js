@@ -468,6 +468,7 @@
     }
 
     async function logoutAccount() {
+      showAuthScreen(true);
       try {
         if (presenceChannel) { db.removeChannel(presenceChannel); presenceChannel = null; presenceNick = ''; }
         if (inboxChannel) { db.removeChannel(inboxChannel); inboxChannel = null; inboxNick = ''; }
@@ -479,7 +480,6 @@
       authUserId = null;
       clearUserLocalCache();
       currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
-      showAuthScreen(true);
     }
 
     const authLoginBtn = document.getElementById('authLoginBtn');

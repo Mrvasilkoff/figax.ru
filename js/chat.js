@@ -552,7 +552,12 @@
 
     // Отрисовка одного сообщения (с защитой от XSS через textContent)
     function renderMessage(msg, save = true) {
-      if (document.getElementById(`msg-${msg.id}`) || (msg.client_id && document.getElementById(`msg-${msg.client_id}`))) return;
+      const cid = msg.client_id || (msg.id && !/^\d+$/.test(String(msg.id)) ? String(msg.id) : '');
+      if (
+        document.getElementById(`msg-${msg.id}`) ||
+        (msg.client_id && document.getElementById(`msg-${msg.client_id}`)) ||
+        (cid && messagesList.querySelector(`[data-client-id="${cid}"]`))
+      ) return;
       if (currentPartner && typeof dialogMeta !== 'undefined') {
         const preview = msg.content || (msg.image_url ? '📷 Фото' : msg.video_url ? '🎬 Видео' : msg.audio_url ? '🎤 Голосовое' : '');
         dialogMeta.set(currentPartner.toLowerCase(), {
@@ -588,6 +593,7 @@
       const isMine = msg.nickname === currentNickname;
       const row = document.createElement('div');
       row.id = `msg-${msg.id}`;
+      if (cid) row.dataset.clientId = cid;
       row.className = `msg-row ${isMine ? 'mine' : 'other'}`;
 
       const avatarEl = document.createElement('div');
