@@ -174,7 +174,7 @@
       if (lbl) {
         lbl.textContent = currentCity
           ? `📍 ${currentCity}`
-          : currentCoords ? '📍 Геопозиция определена' : 'Геолокация не задана';
+          : currentCoords ? '📍 Город определён' : 'Город не определён';
       }
       if (clr) {
         clr.style.display = (currentCity || currentCoords) ? '' : 'none';
@@ -221,11 +221,11 @@
             renderDialogsList();
             showSavedToast();
           } finally {
-            if (btn) { btn.disabled = false; btn.textContent = '📍 Определить'; }
+            if (btn) { btn.disabled = false; btn.textContent = '📍 Определить город'; }
           }
         },
         (err) => {
-          if (btn) { btn.disabled = false; btn.textContent = '📍 Определить'; }
+          if (btn) { btn.disabled = false; btn.textContent = '📍 Определить город'; }
           alert(err && err.code === 1
             ? 'Доступ к геолокации запрещён. Разрешите его в настройках браузера.'
             : 'Не удалось определить геолокацию');
