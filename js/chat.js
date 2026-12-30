@@ -93,7 +93,7 @@
       const liveBuffer = [];
       let dbLoaded = false;
 
-      db.from('messages').select('*').eq('room_id', roomName).order('created_at', { ascending: true }).then(({ data, error }) => {
+      db.from('messages').select('*').eq('room_id', roomName).neq('is_deleted', true).order('created_at', { ascending: true }).then(({ data, error }) => {
         if (currentPartner !== partnerNick) return;
         dbLoaded = true;
         messagesList.querySelectorAll('.skeleton-msg').forEach(el => el.remove());
@@ -552,6 +552,7 @@
 
     // Отрисовка одного сообщения (с защитой от XSS через textContent)
     function renderMessage(msg, save = true) {
+      if (msg.is_deleted) return;
       const cid = msg.client_id || (msg.id && !/^\d+$/.test(String(msg.id)) ? String(msg.id) : '');
       if (
         document.getElementById(`msg-${msg.id}`) ||
@@ -780,7 +781,7 @@
           }
           try {
             const col = /^\d+$/.test(String(msg.id)) ? 'id' : 'client_id';
-            await db.from('messages').delete().eq(col, msg.id);
+            await db.from('messages').update({ is_deleted: true, deleted_at: new Date().toISOString() }).eq(col, msg.id);
           } catch (_) { }
           if (typeof logAction === 'function') {
             logAction('delete_message', { msgId: msg.id });
