@@ -726,6 +726,10 @@
       currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
     }
 
+    ['pinLockForm', 'authForm', 'securityPinsForm'].forEach((fid) => {
+      const f = document.getElementById(fid);
+      if (f) f.addEventListener('submit', (e) => e.preventDefault());
+    });
     const authLoginBtn = document.getElementById('authLoginBtn');
     if (authLoginBtn) authLoginBtn.addEventListener('click', () => handleAuthSubmit('login'));
     const authRegisterBtn = document.getElementById('authRegisterBtn');
