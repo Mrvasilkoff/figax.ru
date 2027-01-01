@@ -231,9 +231,18 @@
       const uiBtn = document.getElementById('guideTabUiBtn');
       const instPanel = document.getElementById('guideInstallPanel');
       const uiPanel = document.getElementById('guideUiPanel');
-      if (allBtn) allBtn.classList.toggle('active', currentGuideMode === 'all');
-      if (instBtn) instBtn.classList.toggle('active', currentGuideMode === 'install');
-      if (uiBtn) uiBtn.classList.toggle('active', currentGuideMode === 'ui');
+      if (allBtn) {
+        allBtn.classList.toggle('active', currentGuideMode === 'all');
+        allBtn.setAttribute('aria-selected', String(currentGuideMode === 'all'));
+      }
+      if (instBtn) {
+        instBtn.classList.toggle('active', currentGuideMode === 'install');
+        instBtn.setAttribute('aria-selected', String(currentGuideMode === 'install'));
+      }
+      if (uiBtn) {
+        uiBtn.classList.toggle('active', currentGuideMode === 'ui');
+        uiBtn.setAttribute('aria-selected', String(currentGuideMode === 'ui'));
+      }
       if (instPanel) instPanel.style.display = (currentGuideMode === 'all' || currentGuideMode === 'install') ? 'block' : 'none';
       if (uiPanel) uiPanel.style.display = (currentGuideMode === 'all' || currentGuideMode === 'ui') ? 'block' : 'none';
     }
@@ -262,26 +271,10 @@
       }
 
       document.querySelectorAll('[data-guide-plat]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.guidePlat === currentGuidePlatform);
+        const isSel = btn.dataset.guidePlat === currentGuidePlatform;
+        btn.classList.toggle('active', isSel);
+        btn.setAttribute('aria-selected', String(isSel));
       });
-
-      const icons = {
-        ios: [
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>',
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
-        ],
-        android: [
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>',
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>',
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
-        ],
-        desktop: [
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
-        ]
-      };
 
       const prefix = currentGuidePlatform === 'ios' ? 'ios' : (currentGuidePlatform === 'android' ? 'and' : 'dsk');
       const stepsBox = document.getElementById('guideInstallSteps');
@@ -306,11 +299,7 @@
           desc.textContent = tr(`guide_${prefix}_s${i}_b`);
           body.append(title, desc);
 
-          const ico = document.createElement('div');
-          ico.className = 'guide-step-icon';
-          ico.innerHTML = (icons[currentGuidePlatform] || icons.desktop)[i - 1];
-
-          card.append(num, body, ico);
+          card.append(num, body);
           card.onclick = () => {
             if (guideCompletedSteps.has(stepKey)) guideCompletedSteps.delete(stepKey);
             else guideCompletedSteps.add(stepKey);
