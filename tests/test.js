@@ -242,7 +242,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 
 // Load js/ modules into the sandbox in order
-const jsModules = ['config.js', 'pwa.js', 'auth.js', 'chat.js', 'calls.js', 'init.js'];
+const jsModules = ['config.js', 'i18n.js', 'pwa.js', 'auth.js', 'chat.js', 'calls.js', 'init.js'];
 for (const mod of jsModules) {
   const code = fs.readFileSync(path.join(__dirname, '..', 'js', mod), 'utf8');
   vm.runInNewContext(code, sandbox, { filename: `js/${mod}` });
@@ -335,6 +335,28 @@ const tests = [
     // With invisible hCaptcha and no hcaptcha script in Node, it cleanly surfaces CAPTCHA_UNAVAILABLE
     await sandbox.handleAuthSubmit('register');
     assert.ok(errEl.textContent.includes('Не удалось загрузить проверку'));
+  }],
+  ['i18n supports 6 languages cleanly', () => {
+    const i18nData = vm.runInNewContext('I18N', sandbox);
+    const baseKeys = Object.keys(i18nData.ru);
+    for (const lang of ['ru', 'en', 'es', 'de', 'fr', 'pt']) {
+      assert.ok(i18nData[lang], `Missing language ${lang}`);
+      for (const k of baseKeys) {
+        assert.ok(typeof i18nData[lang][k] === 'string' && i18nData[lang][k].length > 0, `Missing key ${k} in ${lang}`);
+      }
+    }
+    sandbox.setAppLanguage('en', false);
+    assert.strictEqual(sandbox.t('auth_login'), 'Sign in');
+    sandbox.setAppLanguage('es', false);
+    assert.strictEqual(sandbox.t('auth_login'), 'Entrar');
+    sandbox.setAppLanguage('de', false);
+    assert.strictEqual(sandbox.t('auth_login'), 'Anmelden');
+    sandbox.setAppLanguage('fr', false);
+    assert.strictEqual(sandbox.t('auth_login'), 'Connexion');
+    sandbox.setAppLanguage('pt', false);
+    assert.strictEqual(sandbox.t('auth_login'), 'Entrar');
+    sandbox.setAppLanguage('ru', false);
+    assert.strictEqual(sandbox.t('auth_login'), 'Войти');
   }]
 ];
 

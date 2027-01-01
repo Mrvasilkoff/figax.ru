@@ -24,7 +24,7 @@
           if (!nick || nick.toLowerCase() === currentNickname.toLowerCase()) continue;
           if (blockedUsers.some(b => b.toLowerCase() === nick.toLowerCase())) continue;
           if (typeof dialogMeta !== 'undefined') {
-            const preview = row.last_content || (row.last_media === 'image' ? '📷 Фото' : row.last_media === 'video' ? '🎬 Видео' : row.last_media === 'audio' ? '🎤 Голосовое' : '');
+            const preview = row.last_content || (row.last_media === 'image' ? t('media_photo') : row.last_media === 'video' ? t('media_video') : row.last_media === 'audio' ? t('media_audio') : '');
             dialogMeta.set(nick.toLowerCase(), {
               lastContent: preview,
               lastAt: row.last_at || '',
@@ -51,7 +51,7 @@
       if (!list) return;
       const tabLabel = tabBtn && tabBtn.querySelector('.tab-label');
       if (tabLabel) {
-        tabLabel.textContent = myDialogs.length > 0 ? `Чаты (${myDialogs.length})` : 'Чаты';
+        tabLabel.textContent = myDialogs.length > 0 ? t('tab_chats_count', { n: myDialogs.length }) : t('tab_chats');
       }
       const searchEl = document.getElementById('dialogsSearch');
       if (searchEl) searchEl.style.display = myDialogs.length > 3 ? '' : 'none';
@@ -64,9 +64,9 @@
           <div class="home-empty-icon" aria-hidden="true">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </div>
-          <div class="home-empty-title">Нет чатов</div>
-          <div class="home-empty-text">Найдите собеседника по нику или городу и начните общение</div>
-          <button type="button" class="home-empty-btn">Найти собеседника</button>`;
+          <div class="home-empty-title">${t('dialogs_empty_title')}</div>
+          <div class="home-empty-text">${t('dialogs_empty_text')}</div>
+          <button type="button" class="home-empty-btn">${t('dialogs_empty_btn')}</button>`;
         empty.querySelector('.home-empty-btn').onclick = () => setActiveTab('online');
         list.appendChild(empty);
         return;
@@ -75,7 +75,7 @@
       if (visible.length === 0) {
         const none = document.createElement('div');
         none.className = 'dialogs-empty';
-        none.textContent = 'Ничего не найдено';
+        none.textContent = t('nothing_found');
         list.appendChild(none);
         return;
       }
@@ -97,12 +97,12 @@
         const unread = unreadByUser.get(nick.toLowerCase()) || 0;
         const meta = typeof dialogMeta !== 'undefined' ? dialogMeta.get(nick.toLowerCase()) : null;
         if (unread > 0) {
-          sub.textContent = `Новых сообщений: ${unread}`;
+          sub.textContent = t('unread_count', { n: unread });
         } else if (meta && meta.lastContent) {
-          const prefix = meta.lastSender && meta.lastSender.toLowerCase() === currentNickname.toLowerCase() ? 'Вы: ' : '';
+          const prefix = meta.lastSender && meta.lastSender.toLowerCase() === currentNickname.toLowerCase() ? t('you_prefix') : '';
           sub.textContent = `${prefix}${meta.lastContent}`;
         } else {
-          sub.textContent = 'Личный чат';
+          sub.textContent = t('private_chat');
         }
         info.append(name, sub);
         item.appendChild(info);
@@ -171,11 +171,13 @@
     function syncGeoUI() {
       const lbl = document.getElementById('geoStatusLabel');
       const clr = document.getElementById('clearGeoBtn');
+      const btn = document.getElementById('detectGeoBtn');
       if (lbl) {
         lbl.textContent = currentCity
           ? `📍 ${currentCity}`
-          : currentCoords ? '📍 Город определён' : 'Город не определён';
+          : currentCoords ? t('geo_detected') : t('geo_unknown');
       }
+      if (btn && !btn.disabled) btn.textContent = t('geo_detect_btn');
       if (clr) {
         clr.style.display = (currentCity || currentCoords) ? '' : 'none';
       }
@@ -183,11 +185,11 @@
 
     function requestUserGeolocation() {
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        alert('Геолокация не поддерживается вашим браузером');
+        alert(t('geo_unsupported'));
         return;
       }
       const btn = document.getElementById('detectGeoBtn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Определение...'; }
+      if (btn) { btn.disabled = true; btn.textContent = t('geo_detecting'); }
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           try {
@@ -207,7 +209,8 @@
 
             let cityName = '';
             try {
-              const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ru`);
+              const langCode = typeof currentLang === 'string' ? currentLang : 'ru';
+              const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${langCode}`);
               const geo = await res.json();
               cityName = geo.city || geo.locality || geo.principalSubdivision || '';
             } catch (_) { }
@@ -221,14 +224,12 @@
             renderDialogsList();
             showSavedToast();
           } finally {
-            if (btn) { btn.disabled = false; btn.textContent = '📍 Определить город'; }
+            if (btn) { btn.disabled = false; btn.textContent = t('geo_detect_btn'); }
           }
         },
         (err) => {
-          if (btn) { btn.disabled = false; btn.textContent = '📍 Определить город'; }
-          alert(err && err.code === 1
-            ? 'Доступ к геолокации запрещён. Разрешите его в настройках браузера.'
-            : 'Не удалось определить геолокацию');
+          if (btn) { btn.disabled = false; btn.textContent = t('geo_detect_btn'); }
+          alert(err && err.code === 1 ? t('geo_denied') : t('geo_failed'));
         },
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
       );
@@ -255,11 +256,11 @@
       if (currentPartner && currentPartner.toLowerCase() === fromNick.toLowerCase()) return;
       const toast = document.getElementById('inviteToast');
       if (!toast) return;
-      document.getElementById('inviteText').textContent = `@${fromNick} хочет начать с вами чат`;
+      document.getElementById('inviteText').textContent = t('invite_wants_chat', { nick: fromNick });
       toast.style.display = 'block';
       if (document.hidden) {
         playNotifySound();
-        showBrowserNotify('Figax', `@${fromNick} хочет начать с вами чат`);
+        showBrowserNotify('Figax', t('invite_wants_chat', { nick: fromNick }));
       }
       document.getElementById('inviteAcceptBtn').onclick = async () => {
         toast.style.display = 'none';
@@ -314,7 +315,7 @@
           inviteStatus.set(payload.from.toLowerCase(), 'declined');
           renderDialogsList();
           searchStatus.style.color = '#ff3b30';
-          searchStatus.textContent = `@${payload.from} отклонил(а) приглашение`;
+          searchStatus.textContent = t('declined_invite', { nick: payload.from });
         })
         .subscribe();
     }
@@ -422,8 +423,9 @@
       if (hcaptchaScriptLoading) return;
       hcaptchaScriptLoading = true;
       window.__onHcaptchaReady = () => { renderHcaptchaWidget(); };
+      const langParam = typeof currentLang === 'string' ? `&hl=${encodeURIComponent(currentLang)}` : '';
       const s = document.createElement('script');
-      s.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=__onHcaptchaReady';
+      s.src = `https://js.hcaptcha.com/1/api.js?render=explicit&onload=__onHcaptchaReady${langParam}`;
       s.async = true;
       s.defer = true;
       s.onerror = () => {
@@ -539,31 +541,31 @@
 
       setErr('');
       if (trapEl && trapEl.value) {
-        setErr('Регистрация отклонена');
+        setErr(t('err_rejected'));
         return;
       }
       if (authScreenShownAt > 0 && Date.now() - authScreenShownAt < 700) {
-        setErr('Слишком быстро. Повторите попытку.');
+        setErr(t('err_too_fast'));
         return;
       }
 
       const lockedUntil = parseInt(sessionStorage.getItem('auth_locked_until') || '0', 10);
       if (lockedUntil > Date.now()) {
         const sec = Math.ceil((lockedUntil - Date.now()) / 1000);
-        setErr(`Слишком много попыток. Подождите ${sec} сек.`);
+        setErr(t('pin_wait', { sec }));
         return;
       }
 
       if (nick.length < 2 || nick.length > 30 || /[\x00-\x1F\x7F]/.test(nick)) {
-        setErr('Никнейм должен быть от 2 до 30 символов');
+        setErr(t('err_nick_len'));
         return;
       }
       if (/^аноним_/i.test(nick)) {
-        setErr('Выберите свой никнейм (нельзя использовать «Аноним_»)');
+        setErr(t('err_nick_anon'));
         return;
       }
       if (password.length < 6) {
-        setErr('Пароль должен быть не короче 6 символов');
+        setErr(t('err_pass_len'));
         return;
       }
 
@@ -583,11 +585,11 @@
         if (mode === 'register' && db && typeof db.rpc === 'function') {
           const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: nick });
           if (availErr && /too many/i.test(availErr.message || '')) {
-            setErr('Слишком много проверок. Подождите минуту.');
+            setErr(t('err_check_wait'));
             return;
           }
           if (!availErr && available === false) {
-            setErr(`Никнейм @${nick} уже занят. Если это ваш аккаунт, нажмите «Войти».`);
+            setErr(t('err_nick_taken_reg', { nick }));
             return;
           }
         }
@@ -598,11 +600,7 @@
             captchaToken = await executeHcaptcha();
           } catch (capErr) {
             const code = (capErr && capErr.message) || '';
-            if (code === 'CAPTCHA_UNAVAILABLE') {
-              setErr('Не удалось загрузить проверку. Отключите блокировщик рекламы и обновите страницу.');
-            } else {
-              setErr('Проверка от ботов не завершена. Попробуйте ещё раз.');
-            }
+            setErr(code === 'CAPTCHA_UNAVAILABLE' ? t('err_captcha_unavailable') : t('err_captcha_incomplete'));
             return;
           }
         }
@@ -615,12 +613,12 @@
             resetHcaptchaWidget();
             const rawMsg = (error && error.message) || '';
             const msg = /already registered/i.test(rawMsg)
-              ? `Никнейм @${nick} уже зарегистрирован. Нажмите «Войти».`
+              ? t('err_nick_exists', { nick })
               : /rate|too many|limit|busy/i.test(rawMsg)
-                ? 'Слишком много попыток регистрации. Попробуйте позже.'
+                ? t('err_rate_reg')
                 : /captcha/i.test(rawMsg)
-                  ? 'Проверка CAPTCHA не пройдена. Повторите попытку.'
-                  : (rawMsg || 'Не удалось создать аккаунт');
+                  ? t('err_captcha_failed')
+                  : (rawMsg || t('err_reg_failed'));
             setErr(msg);
             return;
           }
@@ -639,7 +637,7 @@
             recordFailedAttempt();
             resetHcaptchaWidget();
             const rawMsg = (error && error.message) || '';
-            setErr(/captcha/i.test(rawMsg) ? 'Проверка CAPTCHA не пройдена. Повторите попытку.' : 'Неверный никнейм или пароль');
+            setErr(/captcha/i.test(rawMsg) ? t('err_captcha_failed') : t('err_bad_creds'));
             return;
           }
           sessionStorage.removeItem('auth_fail_attempts');
@@ -666,7 +664,7 @@
           syncPushSubscription(true);
         }
       } catch (_) {
-        setErr('Ошибка соединения. Попробуйте ещё раз.');
+        setErr(t('err_connection'));
       } finally {
         setBusy(false);
       }
@@ -709,7 +707,7 @@
         statusEl.textContent = msg || '';
       };
       if (newPassword.length < 6) {
-        setStatus('Пароль должен быть не короче 6 символов');
+        setStatus(t('err_pass_len'));
         return;
       }
       if (btnEl) btnEl.disabled = true;
@@ -717,14 +715,14 @@
       try {
         const { error } = await db.auth.updateUser({ password: newPassword });
         if (error) {
-          setStatus(error.message || 'Не удалось обновить пароль');
+          setStatus(error.message || t('pass_update_err'));
           return;
         }
         if (inputEl) inputEl.value = '';
-        setStatus('Пароль обновлён ✓', true);
+        setStatus(t('pass_updated'), true);
         showSavedToast();
       } catch (_) {
-        setStatus('Ошибка соединения. Попробуйте ещё раз.');
+        setStatus(t('err_connection'));
       } finally {
         if (btnEl) btnEl.disabled = false;
       }
@@ -754,6 +752,7 @@
         app_name: currentAppName,
         app_icon: currentAppIcon || '',
         blur_photos: localStorage.getItem('blur_photos') !== 'false',
+        lang: typeof currentLang === 'string' ? currentLang : 'ru',
         blocked_users: blockedUsers,
         gallery: myGallery,
         coords: currentCoords || null
@@ -837,6 +836,9 @@
           localStorage.setItem('blur_photos', s.blur_photos ? 'true' : 'false');
           const blurEl = document.getElementById('blurPhotosToggle');
           if (blurEl) blurEl.checked = s.blur_photos;
+        }
+        if (s.lang && localStorage.getItem('chat_lang') === null && typeof setAppLanguage === 'function') {
+          setAppLanguage(s.lang, false);
         }
         if (Array.isArray(s.blocked_users) && blockedUsers.length === 0 && s.blocked_users.length > 0) {
           blockedUsers = s.blocked_users;
@@ -1055,6 +1057,8 @@
       document.getElementById('showInSearchToggle').checked = showInSearch;
       document.getElementById('panicModeToggle').checked = panicModeEnabled;
       document.getElementById('panicExitDigit').value = panicExitDigit;
+      const langSel = document.getElementById('langSelect');
+      if (langSel && typeof currentLang === 'string') langSel.value = currentLang;
       document.getElementById('pinInput').value = '';
       document.getElementById('appNameInput').value = currentAppName;
       homeScreen.style.display = 'none';
@@ -1089,7 +1093,7 @@
           }
         } else if (Notification.permission === 'denied') {
           e.target.checked = false;
-          alert('Уведомления заблокированы в настройках браузера');
+          alert(t('notif_blocked'));
           return;
         }
         if (typeof syncPushSubscription === 'function') syncPushSubscription(true);
@@ -1155,7 +1159,7 @@
     });
 
     document.getElementById('resetAllBtn').addEventListener('click', () => {
-      if (!confirm('Удалить все локальные данные (ник, историю, галерею, PIN)?')) return;
+      if (!confirm(t('reset_confirm'))) return;
       sessionStorage.clear();
       localStorage.clear();
       location.reload();
@@ -1166,7 +1170,6 @@
       if (!toast) {
         toast = document.createElement('div');
         toast.id = 'settingsSavedToast';
-        toast.textContent = 'Сохранено ✓';
         Object.assign(toast.style, {
           position: 'fixed',
           bottom: '84px',
@@ -1185,6 +1188,7 @@
         });
         document.body.appendChild(toast);
       }
+      toast.textContent = t('saved_toast');
       toast.style.opacity = '1';
       clearTimeout(toast._hideTimer);
       toast._hideTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1500);
@@ -1196,7 +1200,6 @@
         if (!banner) {
           banner = document.createElement('div');
           banner.id = 'networkStatusBanner';
-          banner.textContent = 'Нет подключения к сети';
           Object.assign(banner.style, {
             position: 'fixed',
             top: '0',
@@ -1212,6 +1215,7 @@
           });
           document.body.appendChild(banner);
         }
+        banner.textContent = t('offline_banner');
         banner.style.display = 'block';
       } else if (banner) {
         banner.style.display = 'none';
@@ -1233,7 +1237,7 @@
       const cleanNick = nicknameInput.value.trim().replace(/^@+/, '');
       if (cleanNick && cleanNick.toLowerCase() !== currentNickname.toLowerCase()) {
         if (cleanNick.length < 2 || cleanNick.length > 30 || /^аноним_/i.test(cleanNick) || /[\x00-\x1F\x7F]/.test(cleanNick)) {
-          alert('Некорректный никнейм (2–30 символов, без «Аноним_»)');
+          alert(t('nick_invalid'));
           nicknameInput.value = currentNickname;
           return;
         }
@@ -1251,7 +1255,7 @@
           } catch (_) { }
         }
         if (taken) {
-          alert(`Никнейм @${cleanNick} уже занят`);
+          alert(t('nick_taken', { nick: cleanNick }));
           nicknameInput.value = currentNickname;
           return;
         }
@@ -1307,6 +1311,19 @@
     ['notifySoundToggle', 'notifyBrowserToggle', 'blockAudioCallsToggle', 'blockVideoCallsToggle', 'showInSearchToggle', 'panicModeToggle', 'panicExitDigit', 'darkThemeToggle'].forEach(id => {
       document.getElementById(id).addEventListener('change', autoSaveSettings);
     });
+    const langSelectEl = document.getElementById('langSelect');
+    if (langSelectEl) {
+      langSelectEl.addEventListener('change', (e) => {
+        if (typeof setAppLanguage === 'function') setAppLanguage(e.target.value);
+        autoSaveSettings();
+      });
+    }
+    const authLangSelectEl = document.getElementById('authLangSelect');
+    if (authLangSelectEl) {
+      authLangSelectEl.addEventListener('change', (e) => {
+        if (typeof setAppLanguage === 'function') setAppLanguage(e.target.value);
+      });
+    }
     ['nicknameInput', 'cityInput', 'pinInput', 'appNameInput'].forEach(id => {
       document.getElementById(id).addEventListener('change', autoSaveSettings);
     });

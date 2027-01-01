@@ -1,7 +1,7 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20270101-2';
+    const APP_VERSION = '20270101-3';
     const HCAPTCHA_SITE_KEY = '14b46836-059a-4450-b138-6b506716c6ee';
 
     function isAutomatedClient() {
@@ -141,22 +141,24 @@
       const d = new Date(isoStr);
       if (Number.isNaN(d.getTime())) return '';
       const now = new Date();
+      const loc = typeof getLocaleTag === 'function' ? getLocaleTag() : undefined;
       if (d.toDateString() === now.toDateString()) {
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
       }
-      return d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+      return d.toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
     }
     function formatLastSeen(isoStr) {
-      if (!isoStr) return 'не в сети';
+      if (!isoStr) return typeof t === 'function' ? t('status_offline') : 'не в сети';
       const d = new Date(isoStr);
-      if (Number.isNaN(d.getTime())) return 'не в сети';
-      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (Number.isNaN(d.getTime())) return typeof t === 'function' ? t('status_offline') : 'не в сети';
+      const loc = typeof getLocaleTag === 'function' ? getLocaleTag() : undefined;
+      const timeStr = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
       const now = new Date();
       const yesterday = new Date(now.getTime() - 86400000);
-      if (d.toDateString() === now.toDateString()) return `был(а) в ${timeStr}`;
-      if (d.toDateString() === yesterday.toDateString()) return `был(а) вчера в ${timeStr}`;
-      const dateStr = d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
-      return `был(а) ${dateStr} в ${timeStr}`;
+      if (d.toDateString() === now.toDateString()) return typeof t === 'function' ? t('seen_at', { t: timeStr }) : `был(а) в ${timeStr}`;
+      if (d.toDateString() === yesterday.toDateString()) return typeof t === 'function' ? t('seen_yesterday', { t: timeStr }) : `был(а) вчера в ${timeStr}`;
+      const dateStr = d.toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
+      return typeof t === 'function' ? t('seen_date', { d: dateStr, t: timeStr }) : `был(а) ${dateStr} в ${timeStr}`;
     }
     function setAvatarElement(el, nick, explicitUrl = '') {
       if (!el) return;
@@ -187,7 +189,7 @@
       const rem = Math.ceil((pinLockedUntil - Date.now()) / 1000);
       if (rem > 0) {
         pinUnlockBtn.disabled = true;
-        pinErrorEl.textContent = `Слишком много попыток. Подождите ${rem} сек.`;
+        pinErrorEl.textContent = typeof t === 'function' ? t('pin_wait', { sec: rem }) : `Слишком много попыток. Подождите ${rem} сек.`;
         setTimeout(updatePinLockUI, 1000);
       } else {
         pinUnlockBtn.disabled = false;
@@ -225,7 +227,7 @@
           sessionStorage.setItem('pin_locked_until', String(pinLockedUntil));
           updatePinLockUI();
         } else {
-          pinErrorEl.textContent = `Неверный PIN-код (осталось попыток: ${5 - pinAttempts})`;
+          pinErrorEl.textContent = typeof t === 'function' ? t('pin_wrong', { left: 5 - pinAttempts }) : `Неверный PIN-код (осталось попыток: ${5 - pinAttempts})`;
         }
       }
     });
@@ -452,11 +454,11 @@
       ) || demoUsers.some(d => d.nickname.toLowerCase() === lower);
       if (isOnline) {
         userLastSeen.set(lower, new Date().toISOString());
-        sub.textContent = 'в сети';
+        sub.textContent = typeof t === 'function' ? t('status_online') : 'в сети';
         sub.className = 'chat-subtitle online';
       } else {
         const ls = userLastSeen.get(lower);
-        sub.textContent = ls ? formatLastSeen(ls) : 'не в сети';
+        sub.textContent = ls ? formatLastSeen(ls) : (typeof t === 'function' ? t('status_offline') : 'не в сети');
         sub.className = 'chat-subtitle';
       }
     }
@@ -570,7 +572,11 @@
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'dialogs-empty';
-        empty.textContent = currentFilter === 'city' ? 'Пользователей с указанным городом пока нет' : (users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено');
+        empty.textContent = currentFilter === 'city'
+          ? (typeof t === 'function' ? t('no_city_users') : 'Пользователей с указанным городом пока нет')
+          : (users.length === 0
+              ? (typeof t === 'function' ? t('no_users_yet') : 'Пользователей пока нет')
+              : (typeof t === 'function' ? t('nothing_found') : 'Никого не найдено'));
         list.appendChild(empty);
         return;
       }
@@ -613,14 +619,14 @@
           st.style.marginLeft = 'auto';
           st.style.fontSize = '12px';
           st.style.color = '#007aff';
-          st.textContent = '⏳ Отправлен';
+          st.textContent = typeof t === 'function' ? t('status_pending') : '⏳ Отправлен';
           item.appendChild(st);
         } else if (status === 'declined') {
           const st = document.createElement('span');
           st.style.marginLeft = 'auto';
           st.style.fontSize = '12px';
           st.style.color = '#ff3b30';
-          st.textContent = '❌ Отклонён';
+          st.textContent = typeof t === 'function' ? t('status_declined') : '❌ Отклонён';
           item.appendChild(st);
         } else if (status === 'accepted') {
           const st = document.createElement('span');

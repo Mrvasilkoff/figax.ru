@@ -1,13 +1,13 @@
     async function setupPeer(isVideo, isCaller) {
       document.getElementById('callModal').style.display = 'flex';
-      document.getElementById('callStatusText').textContent = isCaller ? 'Вызов...' : 'Подключение...';
+      document.getElementById('callStatusText').textContent = isCaller ? t('call_calling') : t('call_connecting');
       localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
       document.getElementById('localVideo').srcObject = localStream;
       peerConn = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
       localStream.getTracks().forEach(t => peerConn.addTrack(t, localStream));
       peerConn.ontrack = (e) => {
         document.getElementById('remoteVideo').srcObject = e.streams[0];
-        document.getElementById('callStatusText').textContent = 'Разговор';
+        document.getElementById('callStatusText').textContent = t('call_active');
       };
       peerConn.onicecandidate = (e) => {
         if (e.candidate && roomChannel) {
@@ -21,7 +21,7 @@
     async function startCall(isVideo) {
       if (!roomChannel) return;
       if ((isVideo && blockVideoCalls) || (!isVideo && blockAudioCalls)) {
-        alert('Звонки этого типа отключены в ваших настройках');
+        alert(t('call_blocked_setting'));
         return;
       }
       try {
@@ -34,11 +34,11 @@
           videoCallTimer = setTimeout(() => {
             if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
             endCallUI();
-            alert('Время видеозвонка (5 минут) истекло');
+            alert(t('call_expired'));
           }, 5 * 60 * 1000);
         }
       } catch (err) {
-        alert('Не удалось начать звонок: ' + err.message);
+        alert(t('call_failed') + err.message);
         endCallUI();
       }
     }
@@ -167,14 +167,13 @@
     const voiceBtnLabel = voiceBtn.querySelector('span');
     let voiceRecordTimer = null;
     let voiceTickInterval = null;
-    const defaultMsgPlaceholder = msgInput ? msgInput.placeholder : 'Сообщение...';
 
     function resetVoiceRecordUI() {
       if (voiceRecordTimer) { clearTimeout(voiceRecordTimer); voiceRecordTimer = null; }
       if (voiceTickInterval) { clearInterval(voiceTickInterval); voiceTickInterval = null; }
       voiceBtn.classList.remove('recording');
-      if (voiceBtnLabel) voiceBtnLabel.textContent = 'Голосовое (до 30с)';
-      if (msgInput) msgInput.placeholder = defaultMsgPlaceholder;
+      if (voiceBtnLabel) voiceBtnLabel.textContent = t('attach_voice');
+      if (msgInput) msgInput.placeholder = t('msg_placeholder');
     }
 
     voiceBtn.addEventListener('click', async () => {
@@ -191,11 +190,11 @@
         mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
         mediaRecorder.onstop = async () => {
           resetVoiceRecordUI();
-          stream.getTracks().forEach(t => t.stop());
+          stream.getTracks().forEach(tr => tr.stop());
           const blob = new Blob(audioChunks, { type: 'audio/webm' });
           const fileName = `${getUserStorageFolder()}/voice/${Date.now()}.webm`;
           const { error } = await db.storage.from('chat-photos').upload(fileName, blob);
-          if (error) { alert('Ошибка загрузки аудио: ' + error.message); return; }
+          if (error) { alert(t('audio_upload_err') + error.message); return; }
           const audioUrl = await getChatMediaUrl(fileName);
           const voiceMsgId = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
           await roomChannel.send({
@@ -210,7 +209,7 @@
               created_at: new Date().toISOString()
             }
           });
-          persistAndNotifyMessage({ client_id: voiceMsgId, audio_url: audioUrl, pushText: '🎤 Голосовое сообщение' });
+          persistAndNotifyMessage({ client_id: voiceMsgId, audio_url: audioUrl, pushText: t('media_audio') });
           replyTo = null;
           document.getElementById('replyBar').style.display = 'none';
         };
@@ -220,8 +219,8 @@
         const updateTimer = () => {
           const sec = Math.min(30, Math.floor((Date.now() - startedAt) / 1000));
           const label = `0:${String(sec).padStart(2, '0')} / 0:30`;
-          if (voiceBtnLabel) voiceBtnLabel.textContent = `Стоп (${label})`;
-          if (msgInput) msgInput.placeholder = `Запись голосового: ${label}...`;
+          if (voiceBtnLabel) voiceBtnLabel.textContent = t('recording_stop', { label });
+          if (msgInput) msgInput.placeholder = t('recording_placeholder', { label });
         };
         updateTimer();
         if (voiceTickInterval) clearInterval(voiceTickInterval);
@@ -234,7 +233,7 @@
           }
         }, 30 * 1000);
       } catch (err) {
-        alert('Нет доступа к микрофону: ' + err.message);
+        alert(t('mic_denied') + err.message);
       }
     });
 
@@ -244,7 +243,7 @@
       const text = msgInput.value.trim();
       if (editingMsgId && text && roomChannel) {
         const textEl = document.querySelector(`#msg-${editingMsgId} .msg-text`);
-        if (textEl) textEl.textContent = `${text} (ред.)`;
+        if (textEl) textEl.textContent = `${text}${t('edited_suffix')}`;
         await roomChannel.send({ type: 'broadcast', event: 'edit_msg', payload: { msgId: editingMsgId, content: text } });
         try {
           const col = /^\d+$/.test(String(editingMsgId)) ? 'id' : 'client_id';
@@ -299,7 +298,7 @@
           payload: msgPayload
         });
 
-        if (res !== 'ok') throw new Error('Не удалось отправить сообщение');
+        if (res !== 'ok') throw new Error(t('send_failed'));
         if (typeof logAction === 'function') {
           logAction(uploadedImageUrl || uploadedVideoUrl ? 'send_media' : 'send_message', { partner: currentPartner });
         }
@@ -309,7 +308,7 @@
           content: text || null,
           image_url: uploadedImageUrl || null,
           video_url: uploadedVideoUrl || null,
-          pushText: text || (uploadedImageUrl ? '📷 Фото' : uploadedVideoUrl ? '🎬 Видео' : 'Новое сообщение')
+          pushText: text || (uploadedImageUrl ? t('media_photo') : uploadedVideoUrl ? t('media_video') : t('new_msg_body'))
         });
 
         msgInput.value = '';
@@ -317,7 +316,7 @@
         document.getElementById('replyBar').style.display = 'none';
         clearFile();
       } catch (err) {
-        alert('Ошибка отправки: ' + err.message);
+        alert(t('send_error') + err.message);
       } finally {
         sendBtn.disabled = false;
         msgInput.focus();

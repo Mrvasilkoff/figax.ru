@@ -13,7 +13,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23AF52DE'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='central' text-anchor='middle' fill='%23ffffff' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-size='310' font-weight='700'%3E%D0%A4%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" id="appleTouchIcon">
   <script src="supabase.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20270101-2">
+  <link rel="stylesheet" href="styles.css?v=20270101-3">
 </head>
 
 <body>
@@ -46,34 +46,39 @@
 
   <!-- Экран PIN-кода -->
   <div class="login-card" id="pinLockScreen" style="display: none;">
-    <h1>Введите PIN-код</h1>
-    <p>Доступ к чату защищён</p>
-    <input type="password" id="pinUnlockInput" placeholder="PIN-код..." maxlength="10" autocomplete="off">
-    <button id="pinUnlockBtn">Разблокировать</button>
+    <h1 data-i18n="pin_title">Введите PIN-код</h1>
+    <p data-i18n="pin_subtitle">Доступ к чату защищён</p>
+    <input type="password" id="pinUnlockInput" data-i18n-placeholder="pin_placeholder" placeholder="PIN-код..." maxlength="10" autocomplete="off">
+    <button id="pinUnlockBtn" data-i18n="pin_unlock">Разблокировать</button>
     <p id="pinError" style="margin-top: 10px; margin-bottom: 0; font-size: 13px; color: #ff3b30;"></p>
   </div>
 
   <!-- Главное меню -->
   <!-- Экран входа / регистрации (Ник + Пароль) -->
   <div class="login-card" id="authScreen" style="display: none;">
-    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-      <div style="width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(175,82,222,0.35); font-size: 20px; background: #AF52DE; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;">Ф</div>
-      <div style="text-align: left;">
-        <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.3px; color: #1c1c1e;">Figax</div>
-        <div style="font-size: 12px; color: #8e8e93;">Один ник и пароль для всех устройств</div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px;">
+      <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+        <div style="width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(175,82,222,0.35); font-size: 20px; background: #AF52DE; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;">Ф</div>
+        <div style="text-align: left; min-width: 0;">
+          <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.3px; color: #1c1c1e;">Figax</div>
+          <div data-i18n="auth_subtitle" style="font-size: 12px; color: #8e8e93;">Один ник и пароль для всех устройств</div>
+        </div>
       </div>
+      <select id="authLangSelect" aria-label="Language" style="appearance: none; -webkit-appearance: none; width: auto; flex-shrink: 0; margin: 0; padding: 5px 10px; border-radius: 10px; border: none; font-size: 12px; font-weight: 600; background: #f2f2f7; color: #007aff; cursor: pointer; outline: none; text-align: center;">
+        <option value="ru">RU</option><option value="en">EN</option><option value="es">ES</option><option value="de">DE</option><option value="fr">FR</option><option value="pt">PT</option>
+      </select>
     </div>
-    <input type="text" id="authNickInput" placeholder="Никнейм" maxlength="30" autocomplete="username" style="margin-bottom: 8px;">
-    <input type="password" id="authPassInput" placeholder="Пароль (минимум 6 символов)" maxlength="64" autocomplete="current-password" style="margin-bottom: 8px;">
+    <input type="text" id="authNickInput" data-i18n-placeholder="auth_nick_placeholder" placeholder="Никнейм" maxlength="30" autocomplete="username" style="margin-bottom: 8px;">
+    <input type="password" id="authPassInput" data-i18n-placeholder="auth_pass_placeholder" placeholder="Пароль (минимум 6 символов)" maxlength="64" autocomplete="current-password" style="margin-bottom: 8px;">
     <input type="text" id="authWebsiteTrap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none;">
     <div id="authCaptchaBox"></div>
     <p id="authError" style="margin: 4px 0 10px; font-size: 13px; color: #ff3b30; min-height: 18px; text-align: left;"></p>
     <div style="display: flex; gap: 8px;">
-      <button type="button" id="authLoginBtn" style="flex: 1; margin: 0;">Войти</button>
-      <button type="button" id="authRegisterBtn" style="flex: 1; margin: 0; background: rgba(0, 122, 255, 0.12); color: #007aff;">Регистрация</button>
+      <button type="button" id="authLoginBtn" data-i18n="auth_login" style="flex: 1; margin: 0;">Войти</button>
+      <button type="button" id="authRegisterBtn" data-i18n="auth_register" style="flex: 1; margin: 0; background: rgba(0, 122, 255, 0.12); color: #007aff;">Регистрация</button>
     </div>
     <p style="margin: 10px 0 0; font-size: 11px; line-height: 1.35; color: #8e8e93; text-align: center;">
-      Защищено hCaptcha · <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noopener noreferrer" style="color: #8e8e93;">Privacy</a> · <a href="https://www.hcaptcha.com/terms" target="_blank" rel="noopener noreferrer" style="color: #8e8e93;">Terms</a>
+      <span data-i18n="hcaptcha_prefix">Защищено hCaptcha</span> · <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noopener noreferrer" data-i18n="hcaptcha_privacy" style="color: #8e8e93;">Конфиденциальность</a> · <a href="https://www.hcaptcha.com/terms" target="_blank" rel="noopener noreferrer" data-i18n="hcaptcha_terms" style="color: #8e8e93;">Условия</a>
     </p>
   </div>
 
@@ -86,9 +91,9 @@
         <div id="homeAppTitle" style="font-weight: 800; font-size: 22px; letter-spacing: -0.4px; color: #1c1c1e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Figax</div>
       </div>
       <div style="display: flex; gap: 8px; align-items: center;">
-        <button id="guideBtn" title="Как пользоваться" aria-label="Как пользоваться"
+        <button id="guideBtn" data-i18n-title="guide_btn_title" data-i18n-aria="guide_btn_title" title="Как пользоваться" aria-label="Как пользоваться"
           style="width: 42px; height: 42px; padding: 0; border-radius: 50%; background: #f2f2f7; color: #007aff; font-size: 17px; font-weight: 700; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);">?</button>
-        <button id="menuEditProfileBtn" title="Профиль и настройки" aria-label="Профиль и настройки" class="home-avatar-btn">
+        <button id="menuEditProfileBtn" data-i18n-title="profile_btn_title" data-i18n-aria="profile_btn_title" title="Профиль и настройки" aria-label="Профиль и настройки" class="home-avatar-btn">
           <div class="avatar-preview" id="homeAvatarPreview"></div>
         </button>
       </div>
@@ -100,33 +105,33 @@
         <span class="nick-hint-plus">+</span>
       </div>
       <div class="nick-hint-body">
-        <span class="nick-hint-title">Настройте профиль</span>
-        <span class="nick-hint-text">Сейчас вы <b id="homeNickLabel"></b></span>
+        <span class="nick-hint-title" data-i18n="strip_title">Настройте профиль</span>
+        <span class="nick-hint-text"><span data-i18n="strip_now">Сейчас вы</span> <b id="homeNickLabel"></b></span>
       </div>
-      <span class="nick-hint-cta">Настроить</span>
-      <button type="button" id="nickHintClose" class="nick-hint-close" aria-label="Скрыть">
+      <span class="nick-hint-cta" data-i18n="strip_cta">Настроить</span>
+      <button type="button" id="nickHintClose" class="nick-hint-close" data-i18n-aria="hide_label" aria-label="Скрыть">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
 
     <div id="tabDialogsPanel">
-      <input type="search" id="dialogsSearch" class="home-search" placeholder="Поиск по чатам" autocomplete="off">
+      <input type="search" id="dialogsSearch" class="home-search" data-i18n-placeholder="dialogs_search_placeholder" placeholder="Поиск по чатам" autocomplete="off">
       <div class="dialogs-list" id="myDialogsList">
-        <div class="dialogs-empty">Пока нет активных диалогов</div>
+        <div class="dialogs-empty" data-i18n="dialogs_empty_initial">Пока нет активных диалогов</div>
       </div>
-      <button type="button" id="createGroupBtn" class="fab" title="Создать группу" aria-label="Создать группу">
+      <button type="button" id="createGroupBtn" class="fab" data-i18n-title="create_group" data-i18n-aria="create_group" title="Создать группу" aria-label="Создать группу">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-        <span>Создать группу</span>
+        <span data-i18n="create_group">Создать группу</span>
       </button>
     </div>
 
     <div id="tabOnlinePanel" style="display: none;">
-      <input type="text" id="partnerInput" placeholder="Поиск по нику или месту..." maxlength="40" autocomplete="off"
+      <input type="text" id="partnerInput" data-i18n-placeholder="search_partner_placeholder" placeholder="Поиск по нику или месту..." maxlength="40" autocomplete="off"
         style="margin-bottom: 0;">
       <div class="filter-pills">
-        <button type="button" class="filter-pill active" data-filter="all">Все</button>
-        <button type="button" class="filter-pill" data-filter="nick">По нику</button>
-        <button type="button" class="filter-pill" data-filter="city">По городу</button>
+        <button type="button" class="filter-pill active" data-filter="all" data-i18n="filter_all">Все</button>
+        <button type="button" class="filter-pill" data-filter="nick" data-i18n="filter_nick">По нику</button>
+        <button type="button" class="filter-pill" data-filter="city" data-i18n="filter_city">По городу</button>
       </div>
       <p id="searchStatus"
         style="margin-top: 8px; margin-bottom: 0; font-size: 13px; color: #ff3b30; min-height: 18px;"></p>
@@ -139,33 +144,33 @@
 
     <div id="tabGalleryPanel" style="display: none;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
-        <span style="font-size: 13px; font-weight: 600; color: #8e8e93;">Мои фото и видео</span>
+        <span data-i18n="gallery_title" style="font-size: 13px; font-weight: 600; color: #8e8e93;">Мои фото и видео</span>
         <input type="file" id="galleryInput" accept="image/*" hidden>
         <div style="display: flex; gap: 6px;">
-          <button type="button" id="addGalleryBtn"
+          <button type="button" id="addGalleryBtn" data-i18n="gallery_add_photo"
             style="width: auto; padding: 6px 10px; font-size: 12px; background: #f2f2f7; color: #007aff;">+
             Фото</button>
-          <button type="button" id="addGalleryVideoBtn"
+          <button type="button" id="addGalleryVideoBtn" data-i18n="gallery_add_video"
             style="width: auto; padding: 6px 10px; font-size: 12px; background: #f2f2f7; color: #007aff;">+
             Видео</button>
         </div>
       </div>
-      <div style="font-size: 11px; color: #8e8e93; margin-bottom: 8px; text-align: left;">Фото до 10 МБ · Видео до 30 сек и 10 МБ</div>
+      <div data-i18n="gallery_limits" style="font-size: 11px; color: #8e8e93; margin-bottom: 8px; text-align: left;">Фото до 10 МБ · Видео до 30 сек и 10 МБ</div>
       <div class="gallery-grid" id="profileGalleryGrid" style="max-height: 230px;"></div>
     </div>
 
     <nav class="segmented-tabs home-tabbar" aria-label="Разделы">
       <button type="button" class="filter-pill active" id="tabDialogsBtn">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
-        <span class="tab-label">Чаты</span>
+        <span class="tab-label" data-i18n="tab_chats">Чаты</span>
       </button>
       <button type="button" class="filter-pill" id="tabOnlineBtn">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <span class="tab-label">Найти</span>
+        <span class="tab-label" data-i18n="tab_find">Найти</span>
       </button>
       <button type="button" class="filter-pill" id="tabGalleryBtn">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-        <span class="tab-label">Галерея</span>
+        <span class="tab-label" data-i18n="tab_gallery">Галерея</span>
       </button>
     </nav>
   </div>
@@ -180,7 +185,7 @@
           <polyline points="15 18 9 12 15 6" />
         </svg>
       </button>
-      <h1 style="margin: 0;">Инструкция Figax</h1>
+      <h1 style="margin: 0;" data-i18n="guide_title">Инструкция Figax</h1>
     </div>
     <div style="display: flex; flex-direction: column; gap: 10px;">
       <details class="guide-item" style="background: rgba(0,122,255,0.08);">
@@ -188,10 +193,10 @@
           <span style="width: 34px; height: 34px; border-radius: 10px; background: #007aff; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
           </span>
-          <span>1. Поиск и общение</span>
+          <span data-i18n="guide_1_t">1. Поиск и общение</span>
           <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </summary>
-        <div class="guide-item-body">Откройте вкладку <strong>«Найти»</strong> — там видны все, кто сейчас в сети (можно искать по нику или городу). Нажмите на человека, чтобы отправить приглашение. Чат начнётся, когда он нажмёт «Принять». При необходимости в настройках можно скрыть свой аккаунт из поиска.</div>
+        <div class="guide-item-body" data-i18n-html="guide_1_b">Откройте вкладку <strong>«Найти»</strong> — там видны все, кто сейчас в сети (можно искать по нику или городу). Нажмите на человека, чтобы отправить приглашение. Чат начнётся, когда он нажмёт «Принять». При необходимости в настройках можно скрыть свой аккаунт из поиска.</div>
       </details>
 
       <details class="guide-item" style="background: rgba(52,199,89,0.1);">
@@ -199,10 +204,10 @@
           <span style="width: 34px; height: 34px; border-radius: 10px; background: #34c759; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
           </span>
-          <span>2. Защита фото и видео</span>
+          <span data-i18n="guide_2_t">2. Защита фото и видео</span>
           <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </summary>
-        <div class="guide-item-body">Все медиа в чате размыты. Удерживайте палец или кнопку мыши на фото/видео, чтобы посмотреть — при отпускании оно снова скроется. Приложение создаёт новый чистый файл (JPEG/WebP), в котором нет EXIF-данных (геолокации, модели телефона, даты съёмки и т.д.).</div>
+        <div class="guide-item-body" data-i18n-html="guide_2_b">Все медиа в чате размыты. Удерживайте палец или кнопку мыши на фото/видео, чтобы посмотреть — при отпускании оно снова скроется. Приложение создаёт новый чистый файл (JPEG/WebP), в котором нет EXIF-данных (геолокации, модели телефона, даты съёмки и т.д.).</div>
       </details>
 
       <details class="guide-item" style="background: rgba(88,86,214,0.1);">
@@ -210,10 +215,10 @@
           <span style="width: 34px; height: 34px; border-radius: 10px; background: #5856d6; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" /></svg>
           </span>
-          <span>3. Группы и звонки</span>
+          <span data-i18n="guide_3_t">3. Группы и звонки</span>
           <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </summary>
-        <div class="guide-item-body">Во вкладке <strong>«Чаты»</strong> можно создать группу и скопировать ссылку-приглашение (в меню ⋯). В личном чате доступны аудио- и видеозвонки из меню ⋯.</div>
+        <div class="guide-item-body" data-i18n-html="guide_3_b">Во вкладке <strong>«Чаты»</strong> можно создать группу и скопировать ссылку-приглашение (в меню ⋯). В личном чате доступны аудио- и видеозвонки из меню ⋯.</div>
       </details>
 
       <details class="guide-item" style="background: rgba(255,149,0,0.1);">
@@ -221,10 +226,10 @@
           <span style="width: 34px; height: 34px; border-radius: 10px; background: #ff9500; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>
           </span>
-          <span>4. Маскировка и установка</span>
+          <span data-i18n="guide_4_t">4. Маскировка и установка</span>
           <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </summary>
-        <div class="guide-item-body"><strong>Смена вида:</strong> в настройках выберите одну из 30 готовых иконок (Калькулятор, Заметки, Погода и т.д.) или загрузите свою и задайте любое название — на экране телефона приложение будет выглядеть как обычная утилита.<br><br><strong>Экран-маскировка:</strong> включите в настройках «Экран-маскировка» и выберите секретную цифру. Двойной тап по шапке мгновенно откроет рабочий калькулятор; чтобы вернуться в чат, нажмите 4 раза подряд на выбранную цифру.<br><br><strong>Установка на рабочий стол:</strong><br>• <strong>iOS (Safari):</strong> «Поделиться» → «На экран „Домой“»<br>• <strong>Android (Chrome):</strong> меню ⋮ → «Добавить на главный экран»</div>
+        <div class="guide-item-body" data-i18n-html="guide_4_b"><strong>Смена вида:</strong> в настройках выберите одну из 30 готовых иконок (Калькулятор, Заметки, Погода и т.д.) или загрузите свою и задайте любое название — на экране телефона приложение будет выглядеть как обычная утилита.<br><br><strong>Экран-маскировка:</strong> включите в настройках «Экран-маскировка» и выберите секретную цифру. Двойной тап по шапке мгновенно откроет рабочий калькулятор; чтобы вернуться в чат, нажмите 4 раза подряд на выбранную цифру.<br><br><strong>Установка на рабочий стол:</strong><br>• <strong>iOS (Safari):</strong> «Поделиться» → «На экран „Домой“»<br>• <strong>Android (Chrome):</strong> меню ⋮ → «Добавить на главный экран»</div>
       </details>
 
       <details class="guide-item" style="background: rgba(255,59,48,0.08);">
@@ -232,10 +237,10 @@
           <span style="width: 34px; height: 34px; border-radius: 10px; background: #ff3b30; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
           </span>
-          <span>5. Безопасность</span>
+          <span data-i18n="guide_5_t">5. Безопасность</span>
           <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </summary>
-        <div class="guide-item-body">В настройках можно включить тёмную тему, поставить PIN-код на вход, запретить входящие звонки или полностью сбросить все данные.<br><br><strong>Шифрование:</strong> сообщения передаются по защищённому соединению и шифруются, чтобы переписку нельзя было прочитать со стороны.</div>
+        <div class="guide-item-body" data-i18n-html="guide_5_b">В настройках можно включить тёмную тему, поставить PIN-код на вход, запретить входящие звонки или полностью сбросить все данные.<br><br><strong>Шифрование:</strong> сообщения передаются по защищённому соединению и шифруются, чтобы переписку нельзя было прочитать со стороны.</div>
       </details>
     </div>
   </div>
@@ -250,7 +255,7 @@
           <polyline points="15 18 9 12 15 6" />
         </svg>
       </button>
-      <h1 style="margin: 0;">Профиль и настройки</h1>
+      <h1 style="margin: 0;" data-i18n="profile_title">Профиль и настройки</h1>
     </div>
 
     <div class="settings-group" style="border-top: none; padding-top: 0; margin-top: 8px;">
@@ -264,55 +269,55 @@
         </div>
         <input type="file" id="avatarInput" accept="image/*" hidden>
         <div style="display: flex; gap: 6px; flex-shrink: 0;">
-          <button type="button" class="avatar-btn" id="avatarBtn">Загрузить</button>
-          <button type="button" class="avatar-btn" id="avatarPresetsBtn">Выбрать</button>
+          <button type="button" class="avatar-btn" id="avatarBtn" data-i18n="btn_upload">Загрузить</button>
+          <button type="button" class="avatar-btn" id="avatarPresetsBtn" data-i18n="btn_choose">Выбрать</button>
         </div>
       </div>
       <dialog id="avatarModal" class="icon-modal">
         <div class="icon-modal-head">
-          <span>Выберите аватар</span>
+          <span data-i18n="modal_avatar_title">Выберите аватар</span>
           <button type="button" id="avatarModalClose" class="icon-modal-close" aria-label="Закрыть">✕</button>
         </div>
         <div id="presetAvatars" class="preset-icons-grid" style="grid-template-columns: repeat(4, 1fr);"></div>
       </dialog>
-      <input type="text" id="nicknameInput" placeholder="Ваш никнейм..." maxlength="30" autocomplete="off">
+      <input type="text" id="nicknameInput" data-i18n-placeholder="nick_input_placeholder" placeholder="Ваш никнейм..." maxlength="30" autocomplete="off">
       <input type="hidden" id="cityInput">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px;">
-        <span id="geoStatusLabel" style="font-size: 13px; color: #8e8e93; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Город не определён</span>
+        <span id="geoStatusLabel" data-i18n="geo_unknown" style="font-size: 13px; color: #8e8e93; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Город не определён</span>
         <div style="display: flex; gap: 6px; flex-shrink: 0;">
-          <button type="button" id="detectGeoBtn" style="width: auto; padding: 7px 12px; font-size: 12px; background: #007aff; color: #fff; margin: 0;">📍 Определить город</button>
+          <button type="button" id="detectGeoBtn" data-i18n="geo_detect_btn" style="width: auto; padding: 7px 12px; font-size: 12px; background: #007aff; color: #fff; margin: 0;">📍 Определить город</button>
           <button type="button" id="clearGeoBtn" title="Сбросить город" style="width: auto; padding: 7px 10px; font-size: 12px; background: rgba(142,142,147,0.16); color: #8e8e93; margin: 0; display: none;">✕</button>
         </div>
       </div>
     </div>
 
     <div class="settings-group">
-      <div class="settings-title">Уведомления и звонки</div>
+      <div class="settings-title" data-i18n="sec_notify_calls">Уведомления и звонки</div>
       <div style="display: flex; flex-direction: column; gap: 10px;">
         <div class="toggle-row">
-          <span>Звук уведомлений <span class="help-tip"
+          <span><span data-i18n="opt_sound">Звук уведомлений</span> <span class="help-tip" data-i18n-tip="tip_sound"
               data-tip="Короткий звуковой сигнал при новом сообщении в неактивной вкладке">?</span></span>
           <label class="switch"><input type="checkbox" id="notifySoundToggle"><span class="slider"></span></label>
         </div>
         <div class="toggle-row">
-          <span>Уведомления в браузере <span class="help-tip"
+          <span><span data-i18n="opt_browser_notify">Уведомления в браузере</span> <span class="help-tip" data-i18n-tip="tip_browser_notify"
               data-tip="Системные push-уведомления на рабочем столе (требует разрешения браузера)">?</span></span>
           <label class="switch"><input type="checkbox" id="notifyBrowserToggle"><span class="slider"></span></label>
         </div>
         <div class="toggle-row">
-          <span>Запретить аудиозвонки <span class="help-tip"
+          <span><span data-i18n="opt_block_audio">Запретить аудиозвонки</span> <span class="help-tip" data-i18n-tip="tip_block_audio"
               data-tip="Автоматически отклонять все входящие и исходящие аудиозвонки">?</span></span>
           <label class="switch danger"><input type="checkbox" id="blockAudioCallsToggle"><span
               class="slider"></span></label>
         </div>
         <div class="toggle-row">
-          <span>Запретить видеозвонки <span class="help-tip"
+          <span><span data-i18n="opt_block_video">Запретить видеозвонки</span> <span class="help-tip" data-i18n-tip="tip_block_video"
               data-tip="Автоматически отклонять все входящие и исходящие видеозвонки">?</span></span>
           <label class="switch danger"><input type="checkbox" id="blockVideoCallsToggle"><span
               class="slider"></span></label>
         </div>
         <div class="toggle-row">
-          <span>Показывать в поиске <span class="help-tip"
+          <span><span data-i18n="opt_show_search">Показывать в поиске</span> <span class="help-tip" data-i18n-tip="tip_show_search"
               data-tip="Если выключено, ваш аккаунт не будет отображаться в общем списке онлайн и при поиске по городу">?</span></span>
           <label class="switch"><input type="checkbox" id="showInSearchToggle"><span
               class="slider"></span></label>
@@ -321,55 +326,67 @@
     </div>
 
     <div class="settings-group">
-      <div class="settings-title">Оформление и безопасность</div>
+      <div class="settings-title" data-i18n="sec_appearance_sec">Оформление и безопасность</div>
       <div class="toggle-row" style="margin-bottom: 12px;">
-        <span>Тёмная тема <span class="help-tip"
+        <span><span data-i18n="opt_language">Язык интерфейса</span> <span class="help-tip" data-i18n-tip="tip_language"
+            data-tip="Язык меню, подсказок и проверки безопасности">?</span></span>
+        <select id="langSelect" style="appearance: none; -webkit-appearance: none; width: auto; flex-shrink: 0; margin: 0; padding: 6px 12px; border-radius: 10px; border: none; font-size: 13px; font-weight: 600; background: #f2f2f7; color: #007aff; cursor: pointer; outline: none; text-align: center;">
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="pt">Português</option>
+        </select>
+      </div>
+      <div class="toggle-row" style="margin-bottom: 12px;">
+        <span><span data-i18n="opt_dark_theme">Тёмная тема</span> <span class="help-tip" data-i18n-tip="tip_dark_theme"
             data-tip="Переключает интерфейс на тёмные цвета для комфорта в темноте">?</span></span>
         <label class="switch"><input type="checkbox" id="darkThemeToggle"><span class="slider"></span></label>
         </div>
       <div class="toggle-row" style="margin-bottom: 8px;">
-        <span>Экран-маскировка <span class="help-tip"
+        <span><span data-i18n="opt_panic">Экран-маскировка</span> <span class="help-tip" data-i18n-tip="tip_panic"
             data-tip="Двойной тап по шапке скрывает чат под калькулятор. Чтобы вернуться, нажмите 4 раза подряд на выбранную цифру">?</span></span>
         <label class="switch"><input type="checkbox" id="panicModeToggle"><span class="slider"></span></label>
         </div>
       <div class="toggle-row" style="margin-bottom: 8px;">
-        <span>Размывать фото в чате <span class="help-tip"
+        <span><span data-i18n="opt_blur_photos">Размывать фото в чате</span> <span class="help-tip" data-i18n-tip="tip_blur_photos"
             data-tip="Фотографии в чате скрыты размытием и открываются только при удержании">?</span></span>
         <label class="switch"><input type="checkbox" id="blurPhotosToggle" checked><span class="slider"></span></label>
         </div>
       <div class="toggle-row" style="margin-bottom: 12px;">
-        <span>Цифра для выхода <span class="help-tip"
+        <span><span data-i18n="opt_panic_digit">Цифра для выхода</span> <span class="help-tip" data-i18n-tip="tip_panic_digit"
             data-tip="Нажмите эту цифру 4 раза подряд в калькуляторе, чтобы вернуться в чат">?</span></span>
         <select id="panicExitDigit" style="appearance: none; -webkit-appearance: none; padding: 6px 14px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600; background: #f2f2f7; color: #007aff; cursor: pointer; outline: none; text-align: center;">
           <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
           <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option>
         </select>
       </div>
-      <input type="password" id="pinInput" placeholder="Код-пароль блокировки (необязательно)" maxlength="10"
+      <input type="password" id="pinInput" data-i18n-placeholder="pin_set_placeholder" placeholder="Код-пароль блокировки (необязательно)" maxlength="10"
         autocomplete="off">
       <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px;">
-        <input type="password" id="newPasswordInput" placeholder="Новый пароль (от 6 символов)" maxlength="64"
+        <input type="password" id="newPasswordInput" data-i18n-placeholder="new_pass_placeholder" placeholder="Новый пароль (от 6 символов)" maxlength="64"
           autocomplete="new-password" style="margin: 0; flex: 1;">
-        <button type="button" id="changePasswordBtn"
+        <button type="button" id="changePasswordBtn" data-i18n="btn_change"
           style="width: auto; margin: 0; padding: 10px 14px; font-size: 13px; flex-shrink: 0;">Сменить</button>
       </div>
       <p id="changePasswordStatus" style="margin: 4px 0 6px; font-size: 12px; min-height: 16px; text-align: left;"></p>
-      <input type="text" id="appNameInput" placeholder="Название приложения (Figax)" maxlength="25" autocomplete="off">
+      <input type="text" id="appNameInput" data-i18n-placeholder="app_name_placeholder" placeholder="Название приложения (Figax)" maxlength="25" autocomplete="off">
       <div class="avatar-picker" style="justify-content: space-between; margin-bottom: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
           <div class="avatar-preview" id="appIconPreview"
             style="width: 38px; height: 38px; border-radius: 10px; font-size: 18px; font-weight: 700; background: #AF52DE; color: #fff;">Ф</div>
-          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;">Иконка приложения</span>
+          <span data-i18n="app_icon_label" style="font-size: 13px; font-weight: 500; line-height: 1.3;">Иконка приложения</span>
         </div>
         <input type="file" id="appIconInput" accept="image/*" hidden>
         <div style="display: flex; gap: 6px; flex-shrink: 0;">
-          <button type="button" class="avatar-btn" id="appIconBtn">Загрузить</button>
-          <button type="button" class="avatar-btn" id="appIconPresetsBtn">Выбрать</button>
+          <button type="button" class="avatar-btn" id="appIconBtn" data-i18n="btn_upload">Загрузить</button>
+          <button type="button" class="avatar-btn" id="appIconPresetsBtn" data-i18n="btn_choose">Выбрать</button>
         </div>
       </div>
       <dialog id="appIconModal" class="icon-modal">
         <div class="icon-modal-head">
-          <span>Выберите иконку</span>
+          <span data-i18n="modal_icon_title">Выберите иконку</span>
           <button type="button" id="appIconModalClose" class="icon-modal-close" aria-label="Закрыть">✕</button>
         </div>
         <div id="presetAppIcons" class="preset-icons-grid"></div>
@@ -379,15 +396,15 @@
     <div class="profile-actions">
       <button type="button" id="forceUpdateBtn" class="profile-action-btn is-primary">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        <span>Обновить и сбросить кэш</span>
+        <span data-i18n="btn_force_update">Обновить и сбросить кэш</span>
       </button>
       <button type="button" id="logoutBtn" class="profile-action-btn is-warn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span>Выйти из аккаунта</span>
+        <span data-i18n="btn_logout">Выйти из аккаунта</span>
       </button>
       <button type="button" id="resetAllBtn" class="profile-action-btn is-danger">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-        <span>Сбросить все данные</span>
+        <span data-i18n="btn_reset_all">Сбросить все данные</span>
       </button>
     </div>
   </div>
@@ -405,7 +422,7 @@
         </button>
         <div class="msg-avatar" id="chatHeaderAvatar" style="width: 36px; height: 36px; font-size: 15px; flex-shrink: 0;"></div>
         <div>
-          <div class="title" id="chatTitle">Чат</div>
+          <div class="title" id="chatTitle" data-i18n="chat_default_title">Чат</div>
           <div class="chat-subtitle" id="chatSubtitle"></div>
         </div>
       </div>
@@ -421,18 +438,18 @@
         <button id="chatMenuBtn" title="Меню чата"
           style="background: none; border: none; color: #8e8e93; cursor: pointer; width: 36px; height: 36px; padding: 0; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center;">⋯</button>
         <div class="chat-dropdown" id="chatDropdown">
-          <button type="button" id="audioCallBtn">Аудиозвонок</button>
-          <button type="button" id="videoCallBtn">Видеозвонок</button>
-          <button type="button" id="copyGroupLinkBtn" style="display: none;">Ссылка-приглашение</button>
-          <button type="button" id="clearHistoryBtn">Очистить историю</button>
-          <button type="button" id="blockUserBtn" style="color: #ff3b30;">Заблокировать</button>
-          <button type="button" id="deleteDialogBtn" style="color: #ff3b30;">Удалить диалог</button>
+          <button type="button" id="audioCallBtn" data-i18n="menu_audio_call">Аудиозвонок</button>
+          <button type="button" id="videoCallBtn" data-i18n="menu_video_call">Видеозвонок</button>
+          <button type="button" id="copyGroupLinkBtn" data-i18n="menu_group_link" style="display: none;">Ссылка-приглашение</button>
+          <button type="button" id="clearHistoryBtn" data-i18n="menu_clear_history">Очистить историю</button>
+          <button type="button" id="blockUserBtn" data-i18n="menu_block_user" style="color: #ff3b30;">Заблокировать</button>
+          <button type="button" id="deleteDialogBtn" data-i18n="menu_delete_dialog" style="color: #ff3b30;">Удалить диалог</button>
         </div>
       </div>
     </div>
 
     <div class="chat-search-bar" id="chatSearchBar">
-      <input type="text" id="chatSearchInput" placeholder="Поиск в переписке..." autocomplete="off">
+      <input type="text" id="chatSearchInput" data-i18n-placeholder="chat_search_placeholder" placeholder="Поиск в переписке..." autocomplete="off">
       <button type="button" id="closeChatSearchBtn"
         style="background: none; border: none; color: #8e8e93; cursor: pointer; font-size: 16px;">✕</button>
     </div>
@@ -473,30 +490,30 @@
       <div id="attachMenu" class="attach-popover">
         <button type="button" id="attachUploadBtn" class="attach-popover-item" title="Фото до 5 МБ">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-          <span>Фото (до 5 МБ)</span>
+          <span data-i18n="attach_photo">Фото (до 5 МБ)</span>
         </button>
         <button type="button" id="attachVideoBtn" class="attach-popover-item" title="Видео до 30 сек и 25 МБ">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-          <span>Видео (до 30с)</span>
+          <span data-i18n="attach_video">Видео (до 30с)</span>
         </button>
         <button type="button" id="attachCameraBtn" class="attach-popover-item" title="Снять фото на камеру">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span>Камера</span>
+          <span data-i18n="attach_camera">Камера</span>
         </button>
         <button type="button" id="galleryPickBtn" class="attach-popover-item">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <span>Из галереи</span>
+          <span data-i18n="attach_gallery">Из галереи</span>
         </button>
         <button type="button" id="voiceBtn" class="attach-popover-item" title="Максимальная длительность — 30 секунд">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-          <span>Голосовое (до 30с)</span>
+          <span data-i18n="attach_voice">Голосовое (до 30с)</span>
         </button>
         <button type="button" id="emojiBtn" class="attach-popover-item">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-          <span>Эмодзи</span>
+          <span data-i18n="attach_emoji">Эмодзи</span>
         </button>
       </div>
-      <input type="text" id="msgInput" placeholder="Сообщение..." autocomplete="off">
+      <input type="text" id="msgInput" data-i18n-placeholder="msg_placeholder" placeholder="Сообщение..." autocomplete="off">
       <button type="submit" class="send-btn" id="sendBtn" title="Отправить"
         style="width: 40px; height: 40px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
@@ -512,19 +529,19 @@
   <div class="invite-toast" id="inviteToast">
     <p id="inviteText"></p>
     <div class="invite-actions">
-      <button class="invite-accept" id="inviteAcceptBtn">Принять</button>
-      <button class="invite-decline" id="inviteDeclineBtn">Отклонить</button>
+      <button class="invite-accept" id="inviteAcceptBtn" data-i18n="invite_accept">Принять</button>
+      <button class="invite-decline" id="inviteDeclineBtn" data-i18n="invite_decline">Отклонить</button>
     </div>
   </div>
 
   <!-- Экран звонка (WebRTC) -->
   <div class="call-modal" id="callModal">
-    <div id="callStatusText" style="margin-bottom: 12px; font-size: 16px; font-weight: 600;">Звонок...</div>
+    <div id="callStatusText" data-i18n="call_calling" style="margin-bottom: 12px; font-size: 16px; font-weight: 600;">Звонок...</div>
     <div class="call-videos">
       <video id="remoteVideo" autoplay playsinline></video>
       <video id="localVideo" autoplay muted playsinline></video>
     </div>
-    <button type="button" class="call-hangup" id="hangupBtn">Завершить</button>
+    <button type="button" class="call-hangup" id="hangupBtn" data-i18n="call_hangup">Завершить</button>
   </div>
 
   <!-- Плашка обновления приложения -->
@@ -538,18 +555,19 @@
           <path d="M16 16h5v5" />
         </svg>
       </div>
-      <div style="font-size: 17px; font-weight: 700; letter-spacing: -0.2px;">Доступно обновление</div>
-      <div id="updateBannerText" style="font-size: 13px; color: #6e6e73; line-height: 1.4;">Вышла новая версия приложения</div>
-      <button type="button" id="updateBannerBtn" style="width: 100%; margin: 6px 0 0; padding: 12px 16px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #007aff 0%, #005ecb 100%); color: #fff; border: none; border-radius: 14px; cursor: pointer; box-shadow: 0 6px 14px rgba(0, 122, 255, 0.28);">Обновить</button>
+      <div data-i18n="update_title" style="font-size: 17px; font-weight: 700; letter-spacing: -0.2px;">Доступно обновление</div>
+      <div id="updateBannerText" data-i18n="update_text" style="font-size: 13px; color: #6e6e73; line-height: 1.4;">Вышла новая версия приложения</div>
+      <button type="button" id="updateBannerBtn" data-i18n="update_btn" style="width: 100%; margin: 6px 0 0; padding: 12px 16px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #007aff 0%, #005ecb 100%); color: #fff; border: none; border-radius: 14px; cursor: pointer; box-shadow: 0 6px 14px rgba(0, 122, 255, 0.28);">Обновить</button>
     </div>
   </div>
 
-  <script src="js/config.js?v=20270101-2"></script>
-  <script src="js/pwa.js?v=20270101-2"></script>
-  <script src="js/auth.js?v=20270101-2"></script>
-  <script src="js/chat.js?v=20270101-2"></script>
-  <script src="js/calls.js?v=20270101-2"></script>
-  <script src="js/init.js?v=20270101-2"></script>
+  <script src="js/config.js?v=20270101-3"></script>
+  <script src="js/i18n.js?v=20270101-3"></script>
+  <script src="js/pwa.js?v=20270101-3"></script>
+  <script src="js/auth.js?v=20270101-3"></script>
+  <script src="js/chat.js?v=20270101-3"></script>
+  <script src="js/calls.js?v=20270101-3"></script>
+  <script src="js/init.js?v=20270101-3"></script>
 </body>
 
 </html>

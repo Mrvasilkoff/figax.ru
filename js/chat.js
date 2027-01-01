@@ -18,7 +18,7 @@
       inviteStatus.set(partnerNick.toLowerCase(), 'pending');
       renderDialogsList();
       searchStatus.style.color = '#007aff';
-      searchStatus.textContent = `Ожидание ответа от @${partnerNick}...`;
+      searchStatus.textContent = t('waiting_reply', { nick: partnerNick });
     }
 
     async function findAndStartChat() {
@@ -26,12 +26,12 @@
       searchStatus.textContent = '';
       if (!target) {
         searchStatus.style.color = '#ff3b30';
-        searchStatus.textContent = 'Введите имя собеседника';
+        searchStatus.textContent = t('enter_partner');
         return;
       }
       if (target.toLowerCase() === currentNickname.toLowerCase()) {
         searchStatus.style.color = '#ff3b30';
-        searchStatus.textContent = 'Нельзя начать чат с самим собой';
+        searchStatus.textContent = t('no_self_chat');
         return;
       }
 
@@ -63,7 +63,7 @@
       }
 
       searchStatus.style.color = '#ff3b30';
-      searchStatus.textContent = `Пользователь «${target}» не найден`;
+      searchStatus.textContent = t('user_not_found', { nick: target });
     }
 
     partnerInput.addEventListener('keydown', (e) => {
@@ -166,9 +166,9 @@
             } else {
               pendingReadIds.add(payload.id);
               unreadCount++;
-              document.title = `(${unreadCount}) Новое сообщение`;
+              document.title = t('new_msg_title', { n: unreadCount });
               playNotifySound();
-              showBrowserNotify(`@${payload.nickname}`, payload.content || 'Отправил(а) медиафайл');
+              showBrowserNotify(`@${payload.nickname}`, payload.content || t('sent_media_body'));
             }
           }
         })
@@ -176,7 +176,7 @@
           if (payload && payload.from && payload.from !== currentNickname) {
             const sub = document.getElementById('chatSubtitle');
             if (sub) {
-              sub.textContent = 'печатает…';
+              sub.textContent = t('status_typing');
               sub.className = 'chat-subtitle online';
               clearTimeout(window._typingResetTimer);
               window._typingResetTimer = setTimeout(updatePartnerStatus, 2500);
@@ -213,7 +213,7 @@
         })
         .on('broadcast', { event: 'edit_msg' }, ({ payload }) => {
           const textEl = document.querySelector(`#msg-${payload.msgId} .msg-text`);
-          if (textEl) textEl.textContent = `${payload.content} (ред.)`;
+          if (textEl) textEl.textContent = `${payload.content}${t('edited_suffix')}`;
         })
         .on('broadcast', { event: 'webrtc_offer' }, async ({ payload }) => {
           if (payload.from === currentNickname) return;
@@ -221,7 +221,7 @@
             roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
             return;
           }
-          if (!confirm(`Входящий ${payload.isVideo ? 'видео' : 'аудио'}звонок от @${payload.from}. Принять?`)) {
+          if (!confirm(t('incoming_call', { type: payload.isVideo ? t('call_type_video') : t('call_type_audio'), nick: payload.from }))) {
             roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
             return;
           }
@@ -234,7 +234,7 @@
         .on('broadcast', { event: 'webrtc_answer' }, async ({ payload }) => {
           if (payload.from === currentNickname || !peerConn) return;
           await peerConn.setRemoteDescription(new RTCSessionDescription(payload.answer));
-          document.getElementById('callStatusText').textContent = 'Разговор';
+          document.getElementById('callStatusText').textContent = t('call_active');
         })
         .on('broadcast', { event: 'webrtc_ice' }, async ({ payload }) => {
           if (payload.from === currentNickname || !peerConn) return;
@@ -247,7 +247,7 @@
         .on('broadcast', { event: 'typing' }, ({ payload }) => {
           if (!payload || payload.nickname === currentNickname) return;
           const sub = document.getElementById('chatSubtitle');
-          sub.textContent = 'печатает...';
+          sub.textContent = t('status_typing');
           sub.className = 'chat-subtitle typing';
           clearTimeout(typingTimeout);
           typingTimeout = setTimeout(updatePartnerStatus, 2000);
@@ -395,17 +395,17 @@
       }
       const btn = document.getElementById('addGalleryBtn');
       if (file.size > 10 * 1024 * 1024) {
-        alert('Файл слишком большой. Максимальный размер — 10 МБ.');
+        alert(t('file_too_big_10'));
         e.target.value = '';
         return;
       }
       if (isVideo && typeof checkVideoDuration === 'function' && !(await checkVideoDuration(file, 30))) {
-        alert('Максимальная длительность видео — 30 секунд');
+        alert(t('video_max_30'));
         e.target.value = '';
         return;
       }
       btn.disabled = true;
-      btn.textContent = 'Загрузка...';
+      btn.textContent = '...';
       const grid = document.getElementById('profileGalleryGrid');
       const skel = document.createElement('div');
       skel.className = 'gallery-thumb skeleton';
@@ -423,10 +423,10 @@
         renderProfileGallery();
         if (typeof logUserSession === 'function') logUserSession();
       } catch (err) {
-        alert('Ошибка загрузки: ' + err.message);
+        alert(t('upload_error') + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '+ Фото';
+        btn.textContent = t('gallery_add_photo');
         e.target.value = '';
       }
     });
@@ -444,7 +444,7 @@
         const empty = document.createElement('span');
         empty.style.fontSize = '13px';
         empty.style.color = '#8e8e93';
-        empty.textContent = 'Галерея пуста — загрузите фото или видео в профиле';
+        empty.textContent = t('gallery_empty');
         chatGalleryPicker.appendChild(empty);
         clearTimeout(chatGalleryPicker._hideTimer);
         chatGalleryPicker._hideTimer = setTimeout(() => {
@@ -534,7 +534,7 @@
       }
       const maxSize = isVideo ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
       if (file.size > maxSize) {
-        alert(isVideo ? 'Максимальный размер видео — 25 МБ' : 'Максимальный размер фото — 5 МБ');
+        alert(isVideo ? t('video_too_big_25') : t('photo_too_big_5'));
         fileInput.value = '';
         return;
       }
@@ -542,7 +542,7 @@
       if (isVideo && typeof getVideoDuration === 'function') {
         videoDur = await getVideoDuration(file);
         if (videoDur !== null && videoDur > 30) {
-          alert(`Видео слишком длинное (${Math.round(videoDur)} сек). Максимум — 30 секунд.`);
+          alert(t('video_too_long', { sec: Math.round(videoDur) }));
           fileInput.value = '';
           return;
         }
@@ -579,7 +579,7 @@
         (cid && messagesList.querySelector(`[data-client-id="${cid}"]`))
       ) return;
       if (currentPartner && typeof dialogMeta !== 'undefined') {
-        const preview = msg.content || (msg.image_url ? '📷 Фото' : msg.video_url ? '🎬 Видео' : msg.audio_url ? '🎤 Голосовое' : '');
+        const preview = msg.content || (msg.image_url ? t('media_photo') : msg.video_url ? t('media_video') : msg.audio_url ? t('media_audio') : '');
         dialogMeta.set(currentPartner.toLowerCase(), {
           lastContent: preview,
           lastAt: msg.created_at || new Date().toISOString(),
@@ -603,10 +603,10 @@
         const divEl = document.createElement('div');
         divEl.className = 'date-divider';
         divEl.textContent = dateKey === today
-          ? 'Сегодня'
+          ? t('today')
           : dateKey === yesterday
-            ? 'Вчера'
-            : msgDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+            ? t('yesterday')
+            : msgDate.toLocaleDateString(getLocaleTag(), { day: 'numeric', month: 'long' });
         messagesList.appendChild(divEl);
       }
 
@@ -646,7 +646,7 @@
 
         const overlay = document.createElement('div');
         overlay.className = 'protected-overlay';
-        overlay.textContent = 'Удерживайте для просмотра';
+        overlay.textContent = t('hold_to_view');
         wrap.appendChild(overlay);
 
         const reveal = (e) => {
@@ -679,7 +679,7 @@
 
         const overlay = document.createElement('div');
         overlay.className = 'protected-overlay';
-        overlay.textContent = 'Удерживайте для просмотра';
+        overlay.textContent = t('hold_to_view');
         wrap.appendChild(overlay);
 
         const reveal = (e) => {
@@ -704,7 +704,7 @@
       if (msg.reply_to) {
         const quote = document.createElement('div');
         quote.className = 'reply-quote';
-        quote.textContent = `↩ @${msg.reply_to.nickname}: ${msg.reply_to.text || 'Медиа'}`;
+        quote.textContent = `↩ @${msg.reply_to.nickname}: ${msg.reply_to.text || t('media_label')}`;
         div.appendChild(quote);
       }
 
@@ -721,7 +721,7 @@
       if (msg.content) {
         const textEl = document.createElement('div');
         textEl.className = 'msg-text';
-        textEl.textContent = msg.edited ? `${msg.content} (ред.)` : msg.content;
+        textEl.textContent = msg.edited ? `${msg.content}${t('edited_suffix')}` : msg.content;
         div.appendChild(textEl);
       }
 
@@ -762,7 +762,7 @@
       replyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
       replyBtn.onclick = () => {
         replyTo = { id: msg.id, nickname: msg.nickname, text: msg.content || '' };
-        document.getElementById('replyBarText').textContent = `Ответ для @${msg.nickname}: ${replyTo.text || 'Медиа'}`;
+        document.getElementById('replyBarText').textContent = t('reply_for', { nick: msg.nickname, text: replyTo.text || t('media_label') });
         document.getElementById('replyBar').style.display = 'flex';
         msgInput.focus();
       };
@@ -776,7 +776,7 @@
         editBtn.onclick = () => {
           editingMsgId = msg.id;
           msgInput.value = msg.content;
-          document.getElementById('replyBarText').textContent = 'Редактирование сообщения';
+          document.getElementById('replyBarText').textContent = t('editing_msg');
           document.getElementById('replyBar').style.display = 'flex';
           msgInput.focus();
         };
@@ -823,7 +823,7 @@
 
     // Групповые чаты
     document.getElementById('createGroupBtn').addEventListener('click', () => {
-      const name = prompt('Название группового чата:');
+      const name = prompt(t('group_prompt'));
       if (!name || !name.trim()) return;
       const groupId = `group:${Date.now().toString(36)}`;
       startPrivateChat(groupId);
@@ -835,7 +835,7 @@
       if (!currentPartner) return;
       const url = `${location.origin}${location.pathname}?group=${encodeURIComponent(currentPartner)}`;
       navigator.clipboard?.writeText(url);
-      alert('Ссылка-приглашение скопирована:\n' + url);
+      alert(t('group_link_copied') + url);
     });
 
     const urlGroup = new URLSearchParams(location.search).get('group');

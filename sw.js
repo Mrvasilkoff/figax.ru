@@ -1,10 +1,11 @@
-const CACHE_NAME = 'figax-cache-20270101-2';
+const CACHE_NAME = 'figax-cache-20270101-3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './supabase.min.js',
   './js/config.js',
+  './js/i18n.js',
   './js/pwa.js',
   './js/auth.js',
   './js/chat.js',

@@ -73,7 +73,7 @@
             const safe = calcExpr.replace(/[^0-9+\-*/.]/g, '');
             calcExpr = String(evalSafeCalcExpr(safe));
             calcReset = true;
-          } catch { calcExpr = 'Ошибка'; calcReset = true; }
+          } catch { calcExpr = typeof t === 'function' ? t('calc_error') : 'Ошибка'; calcReset = true; }
         } else {
           if (calcReset && /[0-9.]/.test(k)) { calcExpr = k === '.' ? '0.' : k; calcReset = false; }
           else if (calcExpr === '0' && /[0-9]/.test(k)) { calcExpr = k; }
@@ -99,8 +99,8 @@
     async function applyAppUpdate() {
       const btn = document.getElementById('updateBannerBtn');
       const profBtn = document.getElementById('forceUpdateBtn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Обновляем...'; }
-      if (profBtn) { profBtn.disabled = true; profBtn.textContent = 'Обновление...'; }
+      if (btn) { btn.disabled = true; btn.textContent = typeof t === 'function' ? t('update_btn_busy') : 'Обновляем...'; }
+      if (profBtn) { profBtn.disabled = true; profBtn.textContent = typeof t === 'function' ? t('btn_updating') : 'Обновление...'; }
       try {
         if (typeof caches !== 'undefined' && caches.keys) {
           const keys = await caches.keys();
@@ -124,8 +124,8 @@
       const textEl = document.getElementById('updateBannerText');
       if (textEl) {
         textEl.textContent = newVersion
-          ? `Вышла новая версия (${newVersion}). Нажмите, чтобы обновить приложение.`
-          : 'Вышла новая версия. Нажмите, чтобы обновить приложение.';
+          ? (typeof t === 'function' ? t('update_text_ver', { ver: newVersion }) : `Вышла новая версия (${newVersion}). Нажмите, чтобы обновить приложение.`)
+          : (typeof t === 'function' ? t('update_text') : 'Вышла новая версия. Нажмите, чтобы обновить приложение.');
       }
       banner.style.display = 'flex';
     }
@@ -199,6 +199,8 @@
         if (typeof logUserSession === 'function') logUserSession();
       });
     }
+
+    if (typeof applyTranslations === 'function') applyTranslations();
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker) {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
