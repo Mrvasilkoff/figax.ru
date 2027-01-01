@@ -4,6 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://*.hcaptcha.com; img-src 'self' data: blob: https://cgvizeqyzflojgbfrvie.supabase.co https://picsum.photos https://*.hcaptcha.com; media-src 'self' blob: https://cgvizeqyzflojgbfrvie.supabase.co; connect-src 'self' https://cgvizeqyzflojgbfrvie.supabase.co wss://cgvizeqyzflojgbfrvie.supabase.co https://hcaptcha.com https://*.hcaptcha.com https://ipwho.is https://api.ipify.org https://api.bigdatacloud.net; frame-src https://newassets.hcaptcha.com https://*.hcaptcha.com; manifest-src 'self' data:; base-uri 'self'">
   <title>Figax</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Figax">
@@ -11,7 +13,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23AF52DE'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='central' text-anchor='middle' fill='%23ffffff' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-size='310' font-weight='700'%3E%D0%A4%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" id="appleTouchIcon">
   <script src="supabase.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261230-10">
+  <link rel="stylesheet" href="styles.css?v=20270101-1">
 </head>
 
 <body>
@@ -63,6 +65,8 @@
     </div>
     <input type="text" id="authNickInput" placeholder="Никнейм" maxlength="30" autocomplete="username" style="margin-bottom: 8px;">
     <input type="password" id="authPassInput" placeholder="Пароль (минимум 6 символов)" maxlength="64" autocomplete="current-password" style="margin-bottom: 8px;">
+    <input type="text" id="authWebsiteTrap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none;">
+    <div id="authCaptchaBox" style="margin: 8px 0; display: none; justify-content: center;"></div>
     <p id="authError" style="margin: 4px 0 10px; font-size: 13px; color: #ff3b30; min-height: 18px; text-align: left;"></p>
     <div style="display: flex; gap: 8px;">
       <button type="button" id="authLoginBtn" style="flex: 1; margin: 0;">Войти</button>
@@ -537,30 +541,12 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261230-10"></script>
-  <script src="js/pwa.js?v=20261230-10"></script>
-  <script src="js/auth.js?v=20261230-10"></script>
-  <script src="js/chat.js?v=20261230-10"></script>
-  <script src="js/calls.js?v=20261230-10"></script>
-  <script src="js/init.js?v=20261230-10"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').then((reg) => {
-        if (reg.waiting && typeof window.showUpdateBanner === 'function') {
-          window.showUpdateBanner();
-        }
-        reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller && typeof window.showUpdateBanner === 'function') {
-              window.showUpdateBanner();
-            }
-          });
-        });
-      }).catch(() => {});
-    }
-  </script>
+  <script src="js/config.js?v=20270101-1"></script>
+  <script src="js/pwa.js?v=20270101-1"></script>
+  <script src="js/auth.js?v=20270101-1"></script>
+  <script src="js/chat.js?v=20270101-1"></script>
+  <script src="js/calls.js?v=20270101-1"></script>
+  <script src="js/init.js?v=20270101-1"></script>
 </body>
 
 </html>

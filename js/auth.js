@@ -361,11 +361,71 @@
 
     syncHomeUI();
 
-    // Авторизация по нику и паролю (Supabase Auth)
+    // Авторизация по нику и паролю (Supabase Auth + hCaptcha)
     let authUserId = null;
+    let authScreenShownAt = 0;
+    let hcaptchaWidgetId = null;
+    let hcaptchaToken = '';
+    let hcaptchaScriptLoading = false;
+
+    function renderHcaptchaWidget() {
+      const siteKey = typeof HCAPTCHA_SITE_KEY === 'string' ? HCAPTCHA_SITE_KEY.trim() : '';
+      const box = document.getElementById('authCaptchaBox');
+      if (!siteKey || !box || !window.hcaptcha || typeof window.hcaptcha.render !== 'function') return;
+      if (hcaptchaWidgetId !== null) return;
+      box.style.display = 'flex';
+      hcaptchaWidgetId = window.hcaptcha.render(box, {
+        sitekey: siteKey,
+        theme: darkThemeEnabled ? 'dark' : 'light',
+        size: (typeof window.innerWidth === 'number' && window.innerWidth < 360) ? 'compact' : 'normal',
+        callback: (tok) => {
+          hcaptchaToken = tok || '';
+          const errEl = document.getElementById('authError');
+          if (errEl && /капч|робот/i.test(errEl.textContent)) errEl.textContent = '';
+        },
+        'expired-callback': () => { hcaptchaToken = ''; },
+        'error-callback': () => { hcaptchaToken = ''; }
+      });
+    }
+
+    function initHcaptchaWidget() {
+      const siteKey = typeof HCAPTCHA_SITE_KEY === 'string' ? HCAPTCHA_SITE_KEY.trim() : '';
+      const box = document.getElementById('authCaptchaBox');
+      if (!siteKey || !box) return;
+      box.style.display = 'flex';
+      if (window.hcaptcha && typeof window.hcaptcha.render === 'function') {
+        renderHcaptchaWidget();
+        return;
+      }
+      if (hcaptchaScriptLoading) return;
+      hcaptchaScriptLoading = true;
+      window.__onHcaptchaReady = () => { renderHcaptchaWidget(); };
+      const s = document.createElement('script');
+      s.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=__onHcaptchaReady';
+      s.async = true;
+      s.defer = true;
+      s.onerror = () => {
+        hcaptchaScriptLoading = false;
+        const errEl = document.getElementById('authError');
+        if (errEl) errEl.textContent = 'Не удалось загрузить капчу. Отключите блокировщик рекламы и обновите страницу.';
+      };
+      document.head.appendChild(s);
+    }
+
+    function resetHcaptchaWidget() {
+      hcaptchaToken = '';
+      if (window.hcaptcha && hcaptchaWidgetId !== null && typeof window.hcaptcha.reset === 'function') {
+        try { window.hcaptcha.reset(hcaptchaWidgetId); } catch (_) { }
+      }
+    }
+
     function showAuthScreen(show = true) {
       const authEl = document.getElementById('authScreen');
       if (authEl) authEl.style.display = show ? 'block' : 'none';
+      if (show) {
+        authScreenShownAt = Date.now();
+        initHcaptchaWidget();
+      }
       if (typeof homeScreen !== 'undefined' && homeScreen) {
         homeScreen.style.display = show ? 'none' : 'block';
       }
@@ -408,8 +468,10 @@
     }
 
     async function handleAuthSubmit(mode) {
+      if (typeof isAutomatedClient === 'function' && isAutomatedClient()) return;
       const nickEl = document.getElementById('authNickInput');
       const passEl = document.getElementById('authPassInput');
+      const trapEl = document.getElementById('authWebsiteTrap');
       const errEl = document.getElementById('authError');
       const loginBtn = document.getElementById('authLoginBtn');
       const regBtn = document.getElementById('authRegisterBtn');
@@ -423,8 +485,28 @@
       };
 
       setErr('');
-      if (nick.length < 2) {
-        setErr('Никнейм должен быть не короче 2 символов');
+      if (trapEl && trapEl.value) {
+        setErr('Регистрация отклонена');
+        return;
+      }
+      if (authScreenShownAt > 0 && Date.now() - authScreenShownAt < 700) {
+        setErr('Слишком быстро. Повторите попытку.');
+        return;
+      }
+
+      const lockedUntil = parseInt(sessionStorage.getItem('auth_locked_until') || '0', 10);
+      if (lockedUntil > Date.now()) {
+        const sec = Math.ceil((lockedUntil - Date.now()) / 1000);
+        setErr(`Слишком много попыток. Подождите ${sec} сек.`);
+        return;
+      }
+
+      if (nick.length < 2 || nick.length > 30 || /[\x00-\x1F\x7F]/.test(nick)) {
+        setErr('Никнейм должен быть от 2 до 30 символов');
+        return;
+      }
+      if (/^аноним_/i.test(nick)) {
+        setErr('Выберите свой никнейм (нельзя использовать «Аноним_»)');
         return;
       }
       if (password.length < 6) {
@@ -432,25 +514,55 @@
         return;
       }
 
+      const siteKey = typeof HCAPTCHA_SITE_KEY === 'string' ? HCAPTCHA_SITE_KEY.trim() : '';
+      if (siteKey && !hcaptchaToken) {
+        setErr('Пройдите проверку «Я не робот»');
+        return;
+      }
+
+      const recordFailedAttempt = () => {
+        const attempts = parseInt(sessionStorage.getItem('auth_fail_attempts') || '0', 10) + 1;
+        sessionStorage.setItem('auth_fail_attempts', String(attempts));
+        if (attempts >= 5) {
+          sessionStorage.setItem('auth_locked_until', String(Date.now() + 30000));
+          sessionStorage.setItem('auth_fail_attempts', '0');
+        }
+      };
+
       setBusy(true);
       try {
         const email = await nickToAuthEmail(nick);
+        const authOptions = siteKey && hcaptchaToken ? { captchaToken: hcaptchaToken } : undefined;
         if (mode === 'register') {
           if (db && typeof db.rpc === 'function') {
             const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: nick });
+            if (availErr && /too many/i.test(availErr.message || '')) {
+              setErr('Слишком много проверок. Подождите минуту.');
+              return;
+            }
             if (!availErr && available === false) {
               setErr(`Никнейм @${nick} уже занят. Если это ваш аккаунт, нажмите «Войти».`);
               return;
             }
           }
-          const { data, error } = await db.auth.signUp({ email, password });
+          const { data, error } = await db.auth.signUp({ email, password, options: authOptions });
           if (error || !data || !data.user) {
-            const msg = error && /already registered/i.test(error.message)
+            recordFailedAttempt();
+            resetHcaptchaWidget();
+            const rawMsg = (error && error.message) || '';
+            const msg = /already registered/i.test(rawMsg)
               ? `Никнейм @${nick} уже зарегистрирован. Нажмите «Войти».`
-              : (error && error.message ? error.message : 'Не удалось создать аккаунт');
+              : /rate|too many|limit|busy/i.test(rawMsg)
+                ? 'Слишком много попыток регистрации. Попробуйте позже.'
+                : /captcha/i.test(rawMsg)
+                  ? 'Проверка CAPTCHA не пройдена. Повторите попытку.'
+                  : (rawMsg || 'Не удалось создать аккаунт');
             setErr(msg);
             return;
           }
+          sessionStorage.removeItem('auth_fail_attempts');
+          sessionStorage.removeItem('auth_locked_until');
+          resetHcaptchaWidget();
           clearUserLocalCache();
           authUserId = data.user.id;
           currentNickname = nick;
@@ -458,11 +570,17 @@
           sessionStorage.setItem('chat_nickname', currentNickname);
           await logUserSession();
         } else {
-          const { data, error } = await db.auth.signInWithPassword({ email, password });
+          const { data, error } = await db.auth.signInWithPassword({ email, password, options: authOptions });
           if (error || !data || !data.user) {
-            setErr('Неверный никнейм или пароль');
+            recordFailedAttempt();
+            resetHcaptchaWidget();
+            const rawMsg = (error && error.message) || '';
+            setErr(/captcha/i.test(rawMsg) ? 'Проверка CAPTCHA не пройдена. Повторите попытку.' : 'Неверный никнейм или пароль');
             return;
           }
+          sessionStorage.removeItem('auth_fail_attempts');
+          sessionStorage.removeItem('auth_locked_until');
+          resetHcaptchaWidget();
           clearUserLocalCache();
           authUserId = data.user.id;
           currentNickname = nick;
@@ -1050,6 +1168,11 @@
     async function autoSaveSettings() {
       const cleanNick = nicknameInput.value.trim().replace(/^@+/, '');
       if (cleanNick && cleanNick.toLowerCase() !== currentNickname.toLowerCase()) {
+        if (cleanNick.length < 2 || cleanNick.length > 30 || /^аноним_/i.test(cleanNick) || /[\x00-\x1F\x7F]/.test(cleanNick)) {
+          alert('Некорректный никнейм (2–30 символов, без «Аноним_»)');
+          nicknameInput.value = currentNickname;
+          return;
+        }
         let taken = false;
         if (presenceChannel) {
           const state = presenceChannel.presenceState();

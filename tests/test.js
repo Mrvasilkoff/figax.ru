@@ -307,6 +307,33 @@ const tests = [
   ['logoutAccount', async () => {
     await sandbox.logoutAccount();
     assert.strictEqual(sandbox.document.getElementById('authScreen').style.display, 'block');
+  }],
+  ['isAutomatedClient', () => {
+    assert.strictEqual(sandbox.isAutomatedClient(), false);
+  }],
+  ['handleAuthSubmit blocks honeypot & Аноним_', async () => {
+    sandbox.showAuthScreen(true);
+    const nickEl = sandbox.document.getElementById('authNickInput');
+    const passEl = sandbox.document.getElementById('authPassInput');
+    const trapEl = sandbox.document.getElementById('authWebsiteTrap');
+    const errEl = sandbox.document.getElementById('authError');
+
+    nickEl.value = 'ValidNick';
+    passEl.value = 'secret123';
+    trapEl.value = 'http://spam.example';
+    await sandbox.handleAuthSubmit('register');
+    assert.strictEqual(errEl.textContent, 'Регистрация отклонена');
+
+    trapEl.value = '';
+    nickEl.value = 'Аноним_1234';
+    // bypass timing check by waiting or checking timing error first
+    await new Promise(r => setTimeout(r, 750));
+    await sandbox.handleAuthSubmit('register');
+    assert.ok(errEl.textContent.includes('Аноним_'));
+
+    nickEl.value = 'ValidNick';
+    await sandbox.handleAuthSubmit('register');
+    assert.ok(errEl.textContent.includes('Я не робот'));
   }]
 ];
 

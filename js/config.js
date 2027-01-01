@@ -1,12 +1,14 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20261230-10';
+    const APP_VERSION = '20270101-1';
+    const HCAPTCHA_SITE_KEY = '14b46836-059a-4450-b138-6b506716c6ee';
 
     function isAutomatedClient() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
       if (typeof navigator !== 'undefined' && navigator.webdriver) return true;
-      return /bot|crawler|spider|webindexer|facebookexternalhit|facebot|whatsapp|telegrambot|slackbot|discordbot|vkshare|twitterbot|linkedinbot|applebot|bingbot|yandex|headless/i.test(ua);
+      if (typeof window !== 'undefined' && (window.__playwright || window.__nightmare || window._phantom || window.callPhantom)) return true;
+      return /bot|crawler|spider|webindexer|facebookexternalhit|facebot|whatsapp|telegrambot|slackbot|discordbot|vkshare|twitterbot|linkedinbot|applebot|bingbot|yandex|headlesschrome|puppeteer|playwright|selenium|phantomjs/i.test(ua);
     }
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -476,9 +478,6 @@
           let error = null;
           if (typeof db.rpc === 'function') {
             ({ data, error } = await db.rpc('get_public_users'));
-          }
-          if (error || !Array.isArray(data)) {
-            ({ data, error } = await db.from('users').select('nickname, city, show_in_search, avatar_url, last_seen, lat, lon'));
           }
           if (!error && Array.isArray(data)) {
             for (const u of data) {

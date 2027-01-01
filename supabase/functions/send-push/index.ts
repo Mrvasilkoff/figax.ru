@@ -1,12 +1,22 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const allowedOrigins = new Set(['https://figax.ru', 'https://www.figax.ru']);
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get('Origin') || '';
+  const allowOrigin = allowedOrigins.has(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+    ? origin
+    : 'https://figax.ru';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Vary': 'Origin',
+  };
+}
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -27,7 +37,7 @@ Deno.serve(async (req) => {
     );
 
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
-    if (authErr || !user) {
+    if (authErr || !user || user.is_anonymous) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -36,9 +46,9 @@ Deno.serve(async (req) => {
 
     const payload = await req.json();
     const record = payload.record || payload;
-    const roomId: string = record.room_id || '';
-    const sender: string = record.sender || record.nickname || '';
-    const content: string = record.content || 'Новое сообщение';
+    const roomId: string = String(record.room_id || '').slice(0, 128);
+    const sender: string = String(record.sender || record.nickname || '').slice(0, 32);
+    const content: string = String(record.content || 'Новое сообщение').slice(0, 200);
 
     const { data: senderRow } = await supabase
       .from('users')

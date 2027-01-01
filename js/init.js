@@ -199,3 +199,20 @@
         if (typeof logUserSession === 'function') logUserSession();
       });
     }
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        if (reg.waiting && typeof window.showUpdateBanner === 'function') {
+          window.showUpdateBanner();
+        }
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller && typeof window.showUpdateBanner === 'function') {
+              window.showUpdateBanner();
+            }
+          });
+        });
+      }).catch(() => {});
+    }
