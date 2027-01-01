@@ -1,9 +1,35 @@
+    let callMicMuted = false;
+    let callCamOff = false;
+
+    function syncCallControlButtons(hasVideo) {
+      const muteBtn = document.getElementById('callMuteBtn');
+      const camBtn = document.getElementById('callCamBtn');
+      if (muteBtn) {
+        muteBtn.textContent = callMicMuted ? t('call_unmute') : t('call_mute');
+        muteBtn.classList.toggle('active', callMicMuted);
+      }
+      if (camBtn) {
+        camBtn.style.display = hasVideo ? '' : 'none';
+        camBtn.textContent = callCamOff ? t('call_cam_on') : t('call_cam_off');
+        camBtn.classList.toggle('active', callCamOff);
+      }
+    }
+
     async function setupPeer(isVideo, isCaller) {
+      callMicMuted = false;
+      callCamOff = false;
       document.getElementById('callModal').style.display = 'flex';
       document.getElementById('callStatusText').textContent = isCaller ? t('call_calling') : t('call_connecting');
       localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
       document.getElementById('localVideo').srcObject = localStream;
-      peerConn = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      syncCallControlButtons(isVideo);
+      peerConn = new RTCPeerConnection({
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      });
       localStream.getTracks().forEach(t => peerConn.addTrack(t, localStream));
       peerConn.ontrack = (e) => {
         document.getElementById('remoteVideo').srcObject = e.streams[0];
@@ -14,6 +40,25 @@
           roomChannel.send({ type: 'broadcast', event: 'webrtc_ice', payload: { from: currentNickname, candidate: e.candidate } });
         }
       };
+    }
+
+    const callMuteBtn = document.getElementById('callMuteBtn');
+    if (callMuteBtn) {
+      callMuteBtn.addEventListener('click', () => {
+        if (!localStream) return;
+        callMicMuted = !callMicMuted;
+        localStream.getAudioTracks().forEach(tr => { tr.enabled = !callMicMuted; });
+        syncCallControlButtons(localStream.getVideoTracks().length > 0);
+      });
+    }
+    const callCamBtn = document.getElementById('callCamBtn');
+    if (callCamBtn) {
+      callCamBtn.addEventListener('click', () => {
+        if (!localStream) return;
+        callCamOff = !callCamOff;
+        localStream.getVideoTracks().forEach(tr => { tr.enabled = !callCamOff; });
+        syncCallControlButtons(localStream.getVideoTracks().length > 0);
+      });
     }
 
     let videoCallTimer = null;
@@ -107,8 +152,11 @@
       messagesList.innerHTML = '';
       lastRenderedDate = '';
     });
-    document.getElementById('blockUserBtn').addEventListener('click', () => {
+    document.getElementById('blockUserBtn').addEventListener('click', async () => {
       if (!currentPartner) return;
+      if (!String(currentPartner).startsWith('group:') && db && typeof db.rpc === 'function') {
+        try { await db.rpc('block_user', { partner_nick: currentPartner }); } catch (_) { }
+      }
       if (!blockedUsers.some(b => b.toLowerCase() === currentPartner.toLowerCase())) {
         blockedUsers.push(currentPartner);
         const serialized = JSON.stringify(blockedUsers);
@@ -151,6 +199,14 @@
           ({ error } = await db.from('messages').insert([row]));
         }
         if (error) console.warn('Message save error:', error.message);
+
+        if (currentPartner && !String(currentPartner).startsWith('group:') && typeof sendInboxSignal === 'function') {
+          sendInboxSignal(currentPartner, 'new_msg', {
+            from: currentNickname,
+            preview: pushText,
+            created_at: new Date().toISOString()
+          });
+        }
 
         if (db.functions && typeof db.functions.invoke === 'function') {
           db.functions.invoke('send-push', {

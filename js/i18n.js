@@ -222,7 +222,18 @@ const I18N = {
     new_msg_title: '({n}) Новое сообщение',
     new_msg_body: 'Новое сообщение',
     sent_media_body: 'Отправил(а) медиафайл',
-    calc_error: 'Ошибка'
+    calc_error: 'Ошибка',
+    back_label: 'Назад',
+    group_label: 'Группа',
+    load_older_msgs: 'Загрузить ранние сообщения',
+    loading_older: 'Загрузка...',
+    ios_push_hint: 'На iPhone/iPad push-уведомления работают только после установки: «Поделиться» → «На экран „Домой“».',
+    incoming_call_title: 'Входящий {type}звонок от @{nick}',
+    call_mute: 'Выкл. микрофон',
+    call_unmute: 'Вкл. микрофон',
+    call_cam_off: 'Выкл. камеру',
+    call_cam_on: 'Вкл. камеру',
+    user_blocked_notice: 'Пользователь заблокирован или недоступен'
   },
   en: {
     pin_title: 'Enter PIN',
@@ -421,7 +432,18 @@ const I18N = {
     new_msg_title: '({n}) New message',
     new_msg_body: 'New message',
     sent_media_body: 'Sent media',
-    calc_error: 'Error'
+    calc_error: 'Error',
+    back_label: 'Back',
+    group_label: 'Group',
+    load_older_msgs: 'Load older messages',
+    loading_older: 'Loading...',
+    ios_push_hint: 'On iPhone/iPad, push notifications require installing the app: Share → Add to Home Screen.',
+    incoming_call_title: 'Incoming {type}call from @{nick}',
+    call_mute: 'Mute',
+    call_unmute: 'Unmute',
+    call_cam_off: 'Cam off',
+    call_cam_on: 'Cam on',
+    user_blocked_notice: 'User is blocked or unavailable'
   },
   es: {
     pin_title: 'Introduce el PIN',
@@ -620,7 +642,18 @@ const I18N = {
     new_msg_title: '({n}) Nuevo mensaje',
     new_msg_body: 'Nuevo mensaje',
     sent_media_body: 'Envió multimedia',
-    calc_error: 'Error'
+    calc_error: 'Error',
+    back_label: 'Atrás',
+    group_label: 'Grupo',
+    load_older_msgs: 'Cargar mensajes anteriores',
+    loading_older: 'Cargando...',
+    ios_push_hint: 'En iPhone/iPad, las notificaciones push requieren instalar la app: Compartir → Añadir a inicio.',
+    incoming_call_title: 'Llamada {type}entrante de @{nick}',
+    call_mute: 'Silenciar',
+    call_unmute: 'Activar mic',
+    call_cam_off: 'Apagar cám.',
+    call_cam_on: 'Encender cám.',
+    user_blocked_notice: 'Usuario bloqueado o no disponible'
   },
   de: {
     pin_title: 'PIN eingeben',
@@ -819,7 +852,18 @@ const I18N = {
     new_msg_title: '({n}) Neue Nachricht',
     new_msg_body: 'Neue Nachricht',
     sent_media_body: 'Medien gesendet',
-    calc_error: 'Fehler'
+    calc_error: 'Fehler',
+    back_label: 'Zurück',
+    group_label: 'Gruppe',
+    load_older_msgs: 'Ältere Nachrichten laden',
+    loading_older: 'Laden...',
+    ios_push_hint: 'Auf iPhone/iPad erfordern Push-Mitteilungen die Installation: Teilen → Zum Home-Bildschirm.',
+    incoming_call_title: 'Eingehender {type} von @{nick}',
+    call_mute: 'Stumm',
+    call_unmute: 'Mikro an',
+    call_cam_off: 'Kamera aus',
+    call_cam_on: 'Kamera an',
+    user_blocked_notice: 'Nutzer blockiert oder nicht verfügbar'
   },
   fr: {
     pin_title: 'Entrez le code PIN',
@@ -1018,7 +1062,18 @@ const I18N = {
     new_msg_title: '({n}) Nouveau message',
     new_msg_body: 'Nouveau message',
     sent_media_body: 'Média envoyé',
-    calc_error: 'Erreur'
+    calc_error: 'Erreur',
+    back_label: 'Retour',
+    group_label: 'Groupe',
+    load_older_msgs: 'Charger les messages précédents',
+    loading_older: 'Chargement...',
+    ios_push_hint: 'Sur iPhone/iPad, les notifications push nécessitent l’installation : Partager → Sur l’écran d’accueil.',
+    incoming_call_title: 'Appel {type}entrant de @{nick}',
+    call_mute: 'Muet',
+    call_unmute: 'Activer micro',
+    call_cam_off: 'Caméra off',
+    call_cam_on: 'Caméra on',
+    user_blocked_notice: 'Utilisateur bloqué ou indisponible'
   },
   pt: {
     pin_title: 'Digite o PIN',
@@ -1217,7 +1272,18 @@ const I18N = {
     new_msg_title: '({n}) Nova mensagem',
     new_msg_body: 'Nova mensagem',
     sent_media_body: 'Enviou mídia',
-    calc_error: 'Erro'
+    calc_error: 'Erro',
+    back_label: 'Voltar',
+    group_label: 'Grupo',
+    load_older_msgs: 'Carregar mensagens anteriores',
+    loading_older: 'Carregando...',
+    ios_push_hint: 'No iPhone/iPad, notificações push exigem instalar o app: Compartilhar → Tela de Início.',
+    incoming_call_title: 'Chamada {type}de @{nick}',
+    call_mute: 'Silenciar',
+    call_unmute: 'Ativar mic',
+    call_cam_off: 'Câmera off',
+    call_cam_on: 'Câmera on',
+    user_blocked_notice: 'Usuário bloqueado ou indisponível'
   }
 };
 

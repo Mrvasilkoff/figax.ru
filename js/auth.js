@@ -1,9 +1,14 @@
+    const groupTitles = new Map();
+
     function getUserStorageFolder() {
       const safe = currentNickname.toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/^_+|_+$/g, '');
       return safe || 'user';
     }
 
-    function addMyDialog(nick) {
+    function addMyDialog(nick, groupTitle = '') {
+      if (groupTitle && String(nick).startsWith('group:')) {
+        groupTitles.set(String(nick).toLowerCase(), groupTitle);
+      }
       if (!myDialogs.some(d => d.toLowerCase() === nick.toLowerCase())) {
         myDialogs.unshift(nick);
         const serialized = JSON.stringify(myDialogs);
@@ -20,19 +25,24 @@
         if (error || !Array.isArray(data)) return;
         let changed = false;
         for (const row of data) {
-          const nick = row && row.nickname;
-          if (!nick || nick.toLowerCase() === currentNickname.toLowerCase()) continue;
-          if (blockedUsers.some(b => b.toLowerCase() === nick.toLowerCase())) continue;
+          const isGrp = Boolean(row && row.is_group && row.room_id);
+          const keyId = isGrp ? row.room_id : (row && row.nickname);
+          if (!keyId) continue;
+          if (!isGrp && keyId.toLowerCase() === currentNickname.toLowerCase()) continue;
+          if (!isGrp && blockedUsers.some(b => b.toLowerCase() === keyId.toLowerCase())) continue;
+          if (isGrp && row.nickname) {
+            groupTitles.set(keyId.toLowerCase(), row.nickname);
+          }
           if (typeof dialogMeta !== 'undefined') {
             const preview = row.last_content || (row.last_media === 'image' ? t('media_photo') : row.last_media === 'video' ? t('media_video') : row.last_media === 'audio' ? t('media_audio') : '');
-            dialogMeta.set(nick.toLowerCase(), {
+            dialogMeta.set(keyId.toLowerCase(), {
               lastContent: preview,
               lastAt: row.last_at || '',
               lastSender: row.last_sender || ''
             });
           }
-          if (!myDialogs.some(d => d.toLowerCase() === nick.toLowerCase())) {
-            myDialogs.push(nick);
+          if (!myDialogs.some(d => d.toLowerCase() === keyId.toLowerCase())) {
+            myDialogs.push(keyId);
             changed = true;
           }
         }
@@ -71,7 +81,11 @@
         list.appendChild(empty);
         return;
       }
-      const visible = myDialogs.filter(n => !query || n.toLowerCase().includes(query));
+      const visible = myDialogs.filter(n => {
+        if (!query) return true;
+        const label = groupTitles.get(n.toLowerCase()) || n;
+        return n.toLowerCase().includes(query) || label.toLowerCase().includes(query);
+      });
       if (visible.length === 0) {
         const none = document.createElement('div');
         none.className = 'dialogs-empty';
@@ -80,17 +94,23 @@
         return;
       }
       for (const nick of visible) {
+        const isGrp = String(nick).startsWith('group:');
+        const displayTitle = isGrp ? (groupTitles.get(nick.toLowerCase()) || t('group_label')) : `@${nick}`;
         const item = document.createElement('div');
         item.className = 'dialog-item';
         const av = document.createElement('div');
         av.className = 'msg-avatar dialog-avatar';
-        setAvatarElement(av, nick);
+        if (isGrp) {
+          av.textContent = displayTitle.charAt(0).toUpperCase();
+        } else {
+          setAvatarElement(av, nick);
+        }
         item.appendChild(av);
         const info = document.createElement('div');
         info.className = 'dialog-info';
         const name = document.createElement('div');
         name.className = 'dialog-name';
-        name.textContent = `@${nick}`;
+        name.textContent = displayTitle;
         const sub = document.createElement('div');
         sub.className = 'dialog-sub';
         sub.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;';
@@ -99,10 +119,10 @@
         if (unread > 0) {
           sub.textContent = t('unread_count', { n: unread });
         } else if (meta && meta.lastContent) {
-          const prefix = meta.lastSender && meta.lastSender.toLowerCase() === currentNickname.toLowerCase() ? t('you_prefix') : '';
+          const prefix = meta.lastSender && meta.lastSender.toLowerCase() === currentNickname.toLowerCase() ? t('you_prefix') : (isGrp && meta.lastSender ? `@${meta.lastSender}: ` : '');
           sub.textContent = `${prefix}${meta.lastContent}`;
         } else {
-          sub.textContent = t('private_chat');
+          sub.textContent = isGrp ? t('group_label') : t('private_chat');
         }
         info.append(name, sub);
         item.appendChild(info);
@@ -316,6 +336,27 @@
           renderDialogsList();
           searchStatus.style.color = '#ff3b30';
           searchStatus.textContent = t('declined_invite', { nick: payload.from });
+        })
+        .on('broadcast', { event: 'new_msg' }, ({ payload }) => {
+          if (!payload || !payload.from) return;
+          const lower = payload.from.toLowerCase();
+          if (lower === currentNickname.toLowerCase()) return;
+          if (blockedUsers.some(b => b.toLowerCase() === lower)) return;
+          const inActiveChat = currentPartner && currentPartner.toLowerCase() === lower;
+          if (inActiveChat && !document.hidden) return;
+          unreadByUser.set(lower, (unreadByUser.get(lower) || 0) + 1);
+          if (typeof dialogMeta !== 'undefined') {
+            dialogMeta.set(lower, {
+              lastContent: payload.preview || t('new_msg_body'),
+              lastAt: payload.created_at || new Date().toISOString(),
+              lastSender: payload.from
+            });
+          }
+          addMyDialog(payload.from);
+          playNotifySound();
+          if (document.hidden) {
+            showBrowserNotify(`@${payload.from}`, payload.preview || t('new_msg_body'));
+          }
         })
         .subscribe();
     }
@@ -754,8 +795,7 @@
         blur_photos: localStorage.getItem('blur_photos') !== 'false',
         lang: typeof currentLang === 'string' ? currentLang : 'ru',
         blocked_users: blockedUsers,
-        gallery: myGallery,
-        coords: currentCoords || null
+        gallery: myGallery
       };
     }
 
@@ -859,120 +899,11 @@
     }
 
     async function collectClientTelemetry() {
-      const info = {
-        user_agent: navigator.userAgent || null,
-        platform: navigator.platform || null,
-        vendor: navigator.vendor || null,
+      return {
         language: navigator.language || null,
-        languages: Array.isArray(navigator.languages) ? navigator.languages : null,
-        timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return null; } })(),
-        utc_offset_min: -new Date().getTimezoneOffset(),
-        screen: `${window.screen.width}x${window.screen.height}`,
-        avail_screen: window.screen.availWidth ? `${window.screen.availWidth}x${window.screen.availHeight}` : null,
-        viewport: typeof window.innerWidth === 'number' ? `${window.innerWidth}x${window.innerHeight}` : null,
-        dpr: window.devicePixelRatio || 1,
-        color_depth: window.screen.colorDepth || null,
-        touch_points: navigator.maxTouchPoints ?? null,
-        cpu_cores: navigator.hardwareConcurrency || null,
-        ram_gb: navigator.deviceMemory || null,
         pwa_standalone: Boolean((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone),
-        referrer: document.referrer || null,
-        notif_permission: typeof Notification !== 'undefined' ? Notification.permission : null,
-        cookies_enabled: navigator.cookieEnabled ?? null,
-        webdriver: navigator.webdriver || false
+        notif_permission: typeof Notification !== 'undefined' ? Notification.permission : null
       };
-
-      try {
-        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        if (conn) {
-          info.connection = {
-            type: conn.effectiveType || conn.type || null,
-            downlink: conn.downlink ?? null,
-            rtt: conn.rtt ?? null,
-            save_data: Boolean(conn.saveData)
-          };
-        }
-      } catch (_) { }
-
-      try {
-        if (typeof navigator.getBattery === 'function') {
-          const bat = await navigator.getBattery();
-          if (bat) info.battery = { level: Math.round(bat.level * 100), charging: bat.charging };
-        }
-      } catch (_) { }
-
-      try {
-        const c = document.createElement('canvas');
-        const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
-        if (gl && typeof gl.getExtension === 'function') {
-          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-          if (dbg) {
-            info.gpu_vendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || null;
-            info.gpu_renderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || null;
-          }
-        }
-      } catch (_) { }
-
-      try {
-        const c = document.createElement('canvas');
-        c.width = 200; c.height = 40;
-        const ctx = c.getContext('2d');
-        if (ctx && typeof ctx.fillText === 'function') {
-          ctx.textBaseline = 'top';
-          ctx.font = '14px Arial';
-          ctx.fillStyle = '#f60';
-          ctx.fillRect(10, 5, 50, 20);
-          ctx.fillStyle = '#069';
-          ctx.fillText('Figax-FP-2026', 14, 12);
-          if (typeof c.toDataURL === 'function' && typeof hashPin === 'function') {
-            info.canvas_fp = (await hashPin(c.toDataURL())).slice(0, 24);
-          }
-        }
-      } catch (_) { }
-
-      let ip = null;
-      try {
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
-        const res = await fetch('https://ipwho.is/', ctrl ? { signal: ctrl.signal } : undefined);
-        if (timer) clearTimeout(timer);
-        const geo = await res.json();
-        if (geo && geo.ip) {
-          ip = geo.ip;
-          info.geo = {
-            country: geo.country || null,
-            country_code: geo.country_code || null,
-            region: geo.region || null,
-            city: geo.city || null,
-            postal: geo.postal || null,
-            lat: geo.latitude ?? null,
-            lon: geo.longitude ?? null,
-            isp: geo.connection?.isp || null,
-            org: geo.connection?.org || null,
-            asn: geo.connection?.asn || null,
-            timezone: geo.timezone?.id || null
-          };
-        }
-      } catch (_) { }
-
-      if (!ip) {
-        try {
-          const res = await fetch('https://api.ipify.org?format=json');
-          const data = await res.json();
-          ip = data.ip || null;
-        } catch (_) { }
-      }
-      info.ip = ip;
-      if (currentCoords) {
-        info.gps = {
-          lat: currentCoords.lat,
-          lon: currentCoords.lon,
-          accuracy: currentCoords.accuracy || null,
-          city: currentCity || null,
-          updated_at: currentCoords.updatedAt || null
-        };
-      }
-      return info;
     }
 
     async function logUserSession() {
@@ -993,11 +924,11 @@
           show_in_search: showInSearch,
           avatar_url: currentAvatar || null,
           settings: buildAccountSettingsPayload(),
-          ip: telemetry.ip,
-          user_agent: telemetry.user_agent,
-          platform: telemetry.platform,
+          ip: null,
+          user_agent: null,
+          platform: null,
           language: telemetry.language,
-          screen: telemetry.screen,
+          screen: null,
           telemetry
         };
 
@@ -1084,7 +1015,18 @@
     });
 
     document.getElementById('notifyBrowserToggle').addEventListener('change', async (e) => {
-      if (e.target.checked && 'Notification' in window) {
+      if (e.target.checked) {
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+        const isStandalone = Boolean((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone);
+        if (isIos && !isStandalone) {
+          e.target.checked = false;
+          alert(t('ios_push_hint'));
+          return;
+        }
+        if (!('Notification' in window)) {
+          e.target.checked = false;
+          return;
+        }
         if (Notification.permission === 'default') {
           const perm = await Notification.requestPermission();
           if (perm !== 'granted') {

@@ -5,15 +5,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://*.hcaptcha.com; img-src 'self' data: blob: https://cgvizeqyzflojgbfrvie.supabase.co https://picsum.photos https://*.hcaptcha.com; media-src 'self' blob: https://cgvizeqyzflojgbfrvie.supabase.co; connect-src 'self' https://cgvizeqyzflojgbfrvie.supabase.co wss://cgvizeqyzflojgbfrvie.supabase.co https://hcaptcha.com https://*.hcaptcha.com https://ipwho.is https://api.ipify.org https://api.bigdatacloud.net; frame-src https://newassets.hcaptcha.com https://*.hcaptcha.com; manifest-src 'self' data:; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://*.hcaptcha.com; img-src 'self' data: blob: https://cgvizeqyzflojgbfrvie.supabase.co https://picsum.photos https://*.hcaptcha.com; media-src 'self' blob: https://cgvizeqyzflojgbfrvie.supabase.co; connect-src 'self' https://cgvizeqyzflojgbfrvie.supabase.co wss://cgvizeqyzflojgbfrvie.supabase.co https://hcaptcha.com https://*.hcaptcha.com https://api.bigdatacloud.net; frame-src https://newassets.hcaptcha.com https://*.hcaptcha.com; manifest-src 'self' data:; base-uri 'self'">
   <title>Figax</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Figax">
   <link rel="manifest" id="pwaManifest">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23AF52DE'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='central' text-anchor='middle' fill='%23ffffff' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-size='310' font-weight='700'%3E%D0%A4%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" id="appleTouchIcon">
   <script src="supabase.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20270101-3">
+  <link rel="stylesheet" href="styles.css?v=20270101-4">
 </head>
 
 <body>
@@ -48,8 +49,10 @@
   <div class="login-card" id="pinLockScreen" style="display: none;">
     <h1 data-i18n="pin_title">Введите PIN-код</h1>
     <p data-i18n="pin_subtitle">Доступ к чату защищён</p>
-    <input type="password" id="pinUnlockInput" data-i18n-placeholder="pin_placeholder" placeholder="PIN-код..." maxlength="10" autocomplete="off">
-    <button id="pinUnlockBtn" data-i18n="pin_unlock">Разблокировать</button>
+    <form id="pinLockForm" onsubmit="return false;">
+      <input type="password" id="pinUnlockInput" data-i18n-placeholder="pin_placeholder" placeholder="PIN-код..." maxlength="10" autocomplete="off">
+      <button type="button" id="pinUnlockBtn" data-i18n="pin_unlock">Разблокировать</button>
+    </form>
     <p id="pinError" style="margin-top: 10px; margin-bottom: 0; font-size: 13px; color: #ff3b30;"></p>
   </div>
 
@@ -68,15 +71,17 @@
         <option value="ru">RU</option><option value="en">EN</option><option value="es">ES</option><option value="de">DE</option><option value="fr">FR</option><option value="pt">PT</option>
       </select>
     </div>
-    <input type="text" id="authNickInput" data-i18n-placeholder="auth_nick_placeholder" placeholder="Никнейм" maxlength="30" autocomplete="username" style="margin-bottom: 8px;">
-    <input type="password" id="authPassInput" data-i18n-placeholder="auth_pass_placeholder" placeholder="Пароль (минимум 6 символов)" maxlength="64" autocomplete="current-password" style="margin-bottom: 8px;">
-    <input type="text" id="authWebsiteTrap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none;">
-    <div id="authCaptchaBox"></div>
-    <p id="authError" style="margin: 4px 0 10px; font-size: 13px; color: #ff3b30; min-height: 18px; text-align: left;"></p>
-    <div style="display: flex; gap: 8px;">
-      <button type="button" id="authLoginBtn" data-i18n="auth_login" style="flex: 1; margin: 0;">Войти</button>
-      <button type="button" id="authRegisterBtn" data-i18n="auth_register" style="flex: 1; margin: 0; background: rgba(0, 122, 255, 0.12); color: #007aff;">Регистрация</button>
-    </div>
+    <form id="authForm" onsubmit="return false;">
+      <input type="text" id="authNickInput" data-i18n-placeholder="auth_nick_placeholder" placeholder="Никнейм" maxlength="30" autocomplete="username" style="margin-bottom: 8px;">
+      <input type="password" id="authPassInput" data-i18n-placeholder="auth_pass_placeholder" placeholder="Пароль (минимум 6 символов)" maxlength="64" autocomplete="current-password" style="margin-bottom: 8px;">
+      <input type="text" id="authWebsiteTrap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none;">
+      <div id="authCaptchaBox"></div>
+      <p id="authError" style="margin: 4px 0 10px; font-size: 13px; color: #ff3b30; min-height: 18px; text-align: left;"></p>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="authLoginBtn" data-i18n="auth_login" style="flex: 1; margin: 0;">Войти</button>
+        <button type="button" id="authRegisterBtn" data-i18n="auth_register" style="flex: 1; margin: 0; background: rgba(0, 122, 255, 0.12); color: #007aff;">Регистрация</button>
+      </div>
+    </form>
     <p style="margin: 10px 0 0; font-size: 11px; line-height: 1.35; color: #8e8e93; text-align: center;">
       <span data-i18n="hcaptcha_prefix">Защищено hCaptcha</span> · <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noopener noreferrer" data-i18n="hcaptcha_privacy" style="color: #8e8e93;">Конфиденциальность</a> · <a href="https://www.hcaptcha.com/terms" target="_blank" rel="noopener noreferrer" data-i18n="hcaptcha_terms" style="color: #8e8e93;">Условия</a>
     </p>
@@ -178,7 +183,7 @@
   <!-- Экран гайда -->
   <div class="login-card" id="guideScreen" style="display: none; text-align: left; max-height: 92vh; overflow-y: auto;">
     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
-      <button id="guideBackBtn" title="Назад"
+      <button id="guideBackBtn" data-i18n-title="back_label" data-i18n-aria="back_label" title="Назад" aria-label="Назад"
         style="width: auto; background: none; border: none; color: #007aff; cursor: pointer; display: flex; align-items: center; padding: 4px; flex-shrink: 0;">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round">
@@ -248,7 +253,7 @@
   <!-- Экран профиля (никнейм и аватар) -->
   <div class="login-card" id="loginScreen" style="display: none; max-height: 92vh; overflow-y: auto;">
     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-      <button id="profileBackBtn" title="Назад"
+      <button id="profileBackBtn" data-i18n-title="back_label" data-i18n-aria="back_label" title="Назад" aria-label="Назад"
         style="width: auto; background: none; border: none; color: #007aff; cursor: pointer; display: flex; align-items: center; padding: 4px; flex-shrink: 0;">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round">
@@ -362,14 +367,16 @@
           <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option>
         </select>
       </div>
-      <input type="password" id="pinInput" data-i18n-placeholder="pin_set_placeholder" placeholder="Код-пароль блокировки (необязательно)" maxlength="10"
-        autocomplete="off">
-      <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px;">
-        <input type="password" id="newPasswordInput" data-i18n-placeholder="new_pass_placeholder" placeholder="Новый пароль (от 6 символов)" maxlength="64"
-          autocomplete="new-password" style="margin: 0; flex: 1;">
-        <button type="button" id="changePasswordBtn" data-i18n="btn_change"
-          style="width: auto; margin: 0; padding: 10px 14px; font-size: 13px; flex-shrink: 0;">Сменить</button>
-      </div>
+      <form id="securityPinsForm" onsubmit="return false;">
+        <input type="password" id="pinInput" data-i18n-placeholder="pin_set_placeholder" placeholder="Код-пароль блокировки (необязательно)" maxlength="10"
+          autocomplete="off">
+        <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px;">
+          <input type="password" id="newPasswordInput" data-i18n-placeholder="new_pass_placeholder" placeholder="Новый пароль (от 6 символов)" maxlength="64"
+            autocomplete="new-password" style="margin: 0; flex: 1;">
+          <button type="button" id="changePasswordBtn" data-i18n="btn_change"
+            style="width: auto; margin: 0; padding: 10px 14px; font-size: 13px; flex-shrink: 0;">Сменить</button>
+        </div>
+      </form>
       <p id="changePasswordStatus" style="margin: 4px 0 6px; font-size: 12px; min-height: 16px; text-align: left;"></p>
       <input type="text" id="appNameInput" data-i18n-placeholder="app_name_placeholder" placeholder="Название приложения (Figax)" maxlength="25" autocomplete="off">
       <div class="avatar-picker" style="justify-content: space-between; margin-bottom: 8px;">
@@ -534,6 +541,15 @@
     </div>
   </div>
 
+  <!-- Уведомление о входящем звонке (неблокирующее) -->
+  <div class="invite-toast" id="incomingCallToast">
+    <p id="incomingCallText"></p>
+    <div class="invite-actions">
+      <button class="invite-accept" id="incomingCallAcceptBtn" data-i18n="invite_accept">Принять</button>
+      <button class="invite-decline" id="incomingCallDeclineBtn" data-i18n="invite_decline">Отклонить</button>
+    </div>
+  </div>
+
   <!-- Экран звонка (WebRTC) -->
   <div class="call-modal" id="callModal">
     <div id="callStatusText" data-i18n="call_calling" style="margin-bottom: 12px; font-size: 16px; font-weight: 600;">Звонок...</div>
@@ -541,7 +557,11 @@
       <video id="remoteVideo" autoplay playsinline></video>
       <video id="localVideo" autoplay muted playsinline></video>
     </div>
-    <button type="button" class="call-hangup" id="hangupBtn" data-i18n="call_hangup">Завершить</button>
+    <div class="call-controls">
+      <button type="button" class="call-ctrl-btn" id="callMuteBtn" data-i18n="call_mute">Выкл. микрофон</button>
+      <button type="button" class="call-ctrl-btn" id="callCamBtn" data-i18n="call_cam_off">Выкл. камеру</button>
+      <button type="button" class="call-hangup" id="hangupBtn" data-i18n="call_hangup">Завершить</button>
+    </div>
   </div>
 
   <!-- Плашка обновления приложения -->
@@ -561,13 +581,13 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20270101-3"></script>
-  <script src="js/i18n.js?v=20270101-3"></script>
-  <script src="js/pwa.js?v=20270101-3"></script>
-  <script src="js/auth.js?v=20270101-3"></script>
-  <script src="js/chat.js?v=20270101-3"></script>
-  <script src="js/calls.js?v=20270101-3"></script>
-  <script src="js/init.js?v=20270101-3"></script>
+  <script src="js/config.js?v=20270101-4"></script>
+  <script src="js/i18n.js?v=20270101-4"></script>
+  <script src="js/pwa.js?v=20270101-4"></script>
+  <script src="js/auth.js?v=20270101-4"></script>
+  <script src="js/chat.js?v=20270101-4"></script>
+  <script src="js/calls.js?v=20270101-4"></script>
+  <script src="js/init.js?v=20270101-4"></script>
 </body>
 
 </html>

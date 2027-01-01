@@ -3,6 +3,11 @@
       if (db && typeof db.rpc === 'function') {
         try {
           const { data: info, error } = await db.rpc('request_chat_invite', { partner_nick: partnerNick });
+          if (!error && info && info.status === 'blocked') {
+            searchStatus.style.color = '#ff3b30';
+            searchStatus.textContent = t('user_blocked_notice');
+            return;
+          }
           if (!error && info && info.status === 'accepted') {
             inviteStatus.set(partnerNick.toLowerCase(), 'accepted');
             renderDialogsList();
@@ -70,20 +75,99 @@
       if (e.key === 'Enter') findAndStartChat();
     });
 
+    function renderReactionsBox(box, reactionsObj) {
+      if (!box) return;
+      box.innerHTML = '';
+      if (!reactionsObj || typeof reactionsObj !== 'object') return;
+      for (const [emoji, users] of Object.entries(reactionsObj)) {
+        const count = Array.isArray(users) ? users.length : Number(users || 0);
+        if (!count) continue;
+        const pill = document.createElement('span');
+        pill.className = 'reaction-pill';
+        pill.dataset.emoji = emoji;
+        pill.dataset.count = String(count);
+        pill.textContent = `${emoji} ${count}`;
+        box.appendChild(pill);
+      }
+    }
+
+    function showIncomingCallToast(fromNick, isVideo, offer) {
+      const toast = document.getElementById('incomingCallToast');
+      if (!toast) return;
+      const textEl = document.getElementById('incomingCallText');
+      if (textEl) {
+        textEl.textContent = t('incoming_call_title', {
+          type: isVideo ? t('call_type_video') : t('call_type_audio'),
+          nick: fromNick
+        });
+      }
+      toast.style.display = 'block';
+      playNotifySound();
+      if (document.hidden) {
+        showBrowserNotify('Figax', textEl ? textEl.textContent : fromNick);
+      }
+      const acceptBtn = document.getElementById('incomingCallAcceptBtn');
+      const declineBtn = document.getElementById('incomingCallDeclineBtn');
+      if (acceptBtn) {
+        acceptBtn.onclick = async () => {
+          toast.style.display = 'none';
+          try {
+            await setupPeer(isVideo, false);
+            await peerConn.setRemoteDescription(new RTCSessionDescription(offer));
+            const answer = await peerConn.createAnswer();
+            await peerConn.setLocalDescription(answer);
+            if (roomChannel) {
+              roomChannel.send({ type: 'broadcast', event: 'webrtc_answer', payload: { from: currentNickname, answer } });
+            }
+          } catch (err) {
+            alert(t('call_failed') + err.message);
+            endCallUI();
+          }
+        };
+      }
+      if (declineBtn) {
+        declineBtn.onclick = () => {
+          toast.style.display = 'none';
+          if (roomChannel) {
+            roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
+          }
+        };
+      }
+    }
+
     async function startPrivateChat(partnerNick) {
       if (roomChannel) {
         db.removeChannel(roomChannel);
         roomChannel = null;
       }
 
+      const isGroup = String(partnerNick).startsWith('group:');
       currentPartner = partnerNick;
       currentRoomId = null;
       unreadByUser.delete(partnerNick.toLowerCase());
       lastRenderedDate = '';
       addMyDialog(partnerNick);
       messagesList.innerHTML = '';
-      document.getElementById('chatTitle').textContent = `@${partnerNick}`;
-      updatePartnerStatus();
+
+      const chatTitleEl = document.getElementById('chatTitle');
+      const copyGroupBtn = document.getElementById('copyGroupLinkBtn');
+      const audioBtn = document.getElementById('audioCallBtn');
+      const videoBtn = document.getElementById('videoCallBtn');
+      if (copyGroupBtn) copyGroupBtn.style.display = isGroup ? 'block' : 'none';
+      if (audioBtn) audioBtn.style.display = isGroup ? 'none' : '';
+      if (videoBtn) videoBtn.style.display = isGroup ? 'none' : '';
+
+      if (isGroup) {
+        const cachedTitle = typeof groupTitles !== 'undefined' ? groupTitles.get(partnerNick.toLowerCase()) : '';
+        chatTitleEl.textContent = cachedTitle || t('group_label');
+        const sub = document.getElementById('chatSubtitle');
+        if (sub) { sub.textContent = t('group_label'); sub.className = 'chat-subtitle'; }
+        const headerAv = document.getElementById('chatHeaderAvatar');
+        if (headerAv) headerAv.style.display = 'none';
+      } else {
+        chatTitleEl.textContent = `@${partnerNick}`;
+        updatePartnerStatus();
+      }
       if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
       homeScreen.style.display = 'none';
       chatScreen.style.display = 'flex';
@@ -92,41 +176,132 @@
       let channelTopic = roomName;
       if (db && typeof db.rpc === 'function') {
         try {
-          const { data: info, error } = await db.rpc('get_room_info', { partner_nick: partnerNick });
-          if (!error && info && info.room_id) {
-            roomName = info.room_id;
-            channelTopic = info.channel_token || info.room_id;
+          if (isGroup) {
+            const { data: gInfo, error: gErr } = await db.rpc('join_group_chat', { p_room_id: partnerNick });
+            if (!gErr && gInfo && gInfo.room_id) {
+              roomName = gInfo.room_id;
+              channelTopic = gInfo.room_id;
+              if (gInfo.title) {
+                if (typeof groupTitles !== 'undefined') groupTitles.set(roomName.toLowerCase(), gInfo.title);
+                chatTitleEl.textContent = gInfo.title;
+                if (typeof renderMyDialogs === 'function') renderMyDialogs();
+              }
+            }
+          } else {
+            const { data: info, error } = await db.rpc('get_room_info', { partner_nick: partnerNick });
+            if (!error && info && info.room_id) {
+              roomName = info.room_id;
+              channelTopic = info.channel_token || info.room_id;
+            }
           }
         } catch (_) { }
       }
       if (currentPartner !== partnerNick) return;
       currentRoomId = roomName;
 
+      const PAGE_SIZE = 50;
       const savedHistory = JSON.parse(sessionStorage.getItem('hist_' + roomName) || '[]');
       if (savedHistory.length > 0) {
-        savedHistory.forEach(m => renderMessage(m, false));
+        savedHistory.slice(-PAGE_SIZE).forEach(m => renderMessage(m, false));
       } else {
         messagesList.innerHTML = '<div class="skeleton skeleton-msg"></div><div class="skeleton skeleton-msg" style="align-self:flex-end;width:50%;"></div><div class="skeleton skeleton-msg" style="width:70%;"></div>';
       }
 
       const liveBuffer = [];
       let dbLoaded = false;
+      let oldestLoadedAt = null;
 
-      db.from('messages').select('*').eq('room_id', roomName).neq('is_deleted', true).order('created_at', { ascending: true }).then(({ data, error }) => {
-        if (currentPartner !== partnerNick) return;
-        dbLoaded = true;
-        messagesList.querySelectorAll('.skeleton-msg').forEach(el => el.remove());
-        if (!error && Array.isArray(data)) {
-          messagesList.innerHTML = '';
-          lastRenderedDate = '';
-          data.forEach(m => renderMessage(m, false));
-          sessionStorage.setItem('hist_' + roomName, JSON.stringify(data));
-          liveBuffer.forEach(m => renderMessage(m, true));
-        }
-      }).catch(() => {
-        dbLoaded = true;
-        messagesList.querySelectorAll('.skeleton-msg').forEach(el => el.remove());
-      });
+      function attachLoadOlderButton() {
+        const oldBtn = document.getElementById('loadOlderBtn');
+        if (oldBtn) oldBtn.remove();
+        if (!oldestLoadedAt) return;
+        const btn = document.createElement('button');
+        btn.id = 'loadOlderBtn';
+        btn.type = 'button';
+        btn.className = 'load-older-btn';
+        btn.textContent = t('load_older_msgs');
+        btn.onclick = async () => {
+          btn.disabled = true;
+          btn.textContent = t('loading_older');
+          try {
+            const { data: older, error: oldErr } = await db
+              .from('messages')
+              .select('*')
+              .eq('room_id', roomName)
+              .neq('is_deleted', true)
+              .lt('created_at', oldestLoadedAt)
+              .order('created_at', { ascending: false })
+              .limit(PAGE_SIZE);
+            if (currentPartner !== partnerNick) return;
+            if (!oldErr && Array.isArray(older) && older.length > 0) {
+              const asc = older.slice().reverse();
+              oldestLoadedAt = asc[0].created_at;
+              const prevHeight = messagesList.scrollHeight;
+              const savedLastDate = lastRenderedDate;
+              lastRenderedDate = '';
+              const frag = document.createDocumentFragment();
+              asc.forEach(m => renderMessage(m, false, frag));
+              const firstExisting = btn.nextElementSibling;
+              const firstNewDate = new Date(asc[asc.length - 1].created_at).toDateString();
+              if (firstExisting && firstExisting.classList.contains('date-divider') && lastRenderedDate === firstNewDate) {
+                // Keep chronological divider clean if the chunk shares the date with first rendered message
+                const existingDivs = Array.from(messagesList.querySelectorAll('.date-divider'));
+                if (existingDivs.length > 0 && existingDivs[0].textContent === frag.querySelector('.date-divider')?.textContent) {
+                  existingDivs[0].remove();
+                }
+              }
+              lastRenderedDate = savedLastDate || lastRenderedDate;
+              btn.after(frag);
+              messagesList.scrollTop = Math.max(0, messagesList.scrollHeight - prevHeight);
+              if (older.length < PAGE_SIZE) {
+                btn.remove();
+                oldestLoadedAt = null;
+              } else {
+                btn.disabled = false;
+                btn.textContent = t('load_older_msgs');
+              }
+            } else {
+              btn.remove();
+              oldestLoadedAt = null;
+            }
+          } catch (_) {
+            btn.disabled = false;
+            btn.textContent = t('load_older_msgs');
+          }
+        };
+        messagesList.prepend(btn);
+      }
+
+      db.from('messages')
+        .select('*')
+        .eq('room_id', roomName)
+        .neq('is_deleted', true)
+        .order('created_at', { ascending: false })
+        .limit(PAGE_SIZE)
+        .then(({ data, error }) => {
+          if (currentPartner !== partnerNick) return;
+          dbLoaded = true;
+          messagesList.querySelectorAll('.skeleton-msg').forEach(el => el.remove());
+          if (!error && Array.isArray(data)) {
+            const asc = data.slice().reverse();
+            messagesList.innerHTML = '';
+            lastRenderedDate = '';
+            asc.forEach(m => renderMessage(m, false));
+            sessionStorage.setItem('hist_' + roomName, JSON.stringify(asc));
+            if (data.length === PAGE_SIZE && asc.length > 0) {
+              oldestLoadedAt = asc[0].created_at;
+              attachLoadOlderButton();
+            }
+            liveBuffer.forEach(m => renderMessage(m, true));
+            if (!document.hidden && typeof db.rpc === 'function' && asc.some(m => m.nickname !== currentNickname && !m.read_at)) {
+              db.rpc('mark_room_read', { p_room_id: roomName }).then(() => {}, () => {});
+            }
+          }
+        })
+        .catch(() => {
+          dbLoaded = true;
+          messagesList.querySelectorAll('.skeleton-msg').forEach(el => el.remove());
+        });
 
       if (partnerNick.toLowerCase() === 'анна' && !savedHistory.some(m => m.id && String(m.id).startsWith('demo-anna-'))) {
         setTimeout(() => {
@@ -153,6 +328,9 @@
             roomChannel.send({ type: 'broadcast', event: 'read_receipt', payload: { msgId } });
           });
           pendingReadIds.clear();
+          if (typeof db.rpc === 'function' && currentRoomId) {
+            db.rpc('mark_room_read', { p_room_id: currentRoomId }).then(() => {}, () => {});
+          }
         }
       });
 
@@ -163,6 +341,9 @@
           if (payload.nickname !== currentNickname) {
             if (!document.hidden) {
               roomChannel.send({ type: 'broadcast', event: 'read_receipt', payload: { msgId: payload.id } });
+              if (typeof db.rpc === 'function' && currentRoomId) {
+                db.rpc('mark_room_read', { p_room_id: currentRoomId }).then(() => {}, () => {});
+              }
             } else {
               pendingReadIds.add(payload.id);
               unreadCount++;
@@ -191,8 +372,13 @@
           }
         })
         .on('broadcast', { event: 'reaction' }, ({ payload }) => {
-          const box = document.querySelector(`#msg-${payload.msgId} .msg-reactions`);
+          const box = document.querySelector(`#msg-${payload.msgId} .msg-reactions`)
+            || document.querySelector(`[data-client-id="${payload.msgId}"] .msg-reactions`);
           if (!box) return;
+          if (payload.reactions && typeof payload.reactions === 'object') {
+            renderReactionsBox(box, payload.reactions);
+            return;
+          }
           let pill = box.querySelector(`[data-emoji="${payload.emoji}"]`);
           if (!pill) {
             pill = document.createElement('span');
@@ -221,15 +407,7 @@
             roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
             return;
           }
-          if (!confirm(t('incoming_call', { type: payload.isVideo ? t('call_type_video') : t('call_type_audio'), nick: payload.from }))) {
-            roomChannel.send({ type: 'broadcast', event: 'webrtc_hangup', payload: { from: currentNickname } });
-            return;
-          }
-          await setupPeer(payload.isVideo, false);
-          await peerConn.setRemoteDescription(new RTCSessionDescription(payload.offer));
-          const answer = await peerConn.createAnswer();
-          await peerConn.setLocalDescription(answer);
-          roomChannel.send({ type: 'broadcast', event: 'webrtc_answer', payload: { from: currentNickname, answer } });
+          showIncomingCallToast(payload.from, payload.isVideo, payload.offer);
         })
         .on('broadcast', { event: 'webrtc_answer' }, async ({ payload }) => {
           if (payload.from === currentNickname || !peerConn) return;
@@ -242,6 +420,8 @@
         })
         .on('broadcast', { event: 'webrtc_hangup' }, ({ payload }) => {
           if (payload.from === currentNickname) return;
+          const incToast = document.getElementById('incomingCallToast');
+          if (incToast) incToast.style.display = 'none';
           endCallUI();
         })
         .on('broadcast', { event: 'typing' }, ({ payload }) => {
@@ -570,15 +750,16 @@
     document.getElementById('removeFileBtn').addEventListener('click', clearFile);
 
     // Отрисовка одного сообщения (с защитой от XSS через textContent)
-    function renderMessage(msg, save = true) {
+    function renderMessage(msg, save = true, targetParent = null) {
       if (msg.is_deleted) return;
+      const parentEl = targetParent || messagesList;
       const cid = msg.client_id || (msg.id && !/^\d+$/.test(String(msg.id)) ? String(msg.id) : '');
       if (
         document.getElementById(`msg-${msg.id}`) ||
         (msg.client_id && document.getElementById(`msg-${msg.client_id}`)) ||
         (cid && messagesList.querySelector(`[data-client-id="${cid}"]`))
       ) return;
-      if (currentPartner && typeof dialogMeta !== 'undefined') {
+      if (currentPartner && typeof dialogMeta !== 'undefined' && !targetParent) {
         const preview = msg.content || (msg.image_url ? t('media_photo') : msg.video_url ? t('media_video') : msg.audio_url ? t('media_audio') : '');
         dialogMeta.set(currentPartner.toLowerCase(), {
           lastContent: preview,
@@ -591,7 +772,7 @@
         const roomName = getActiveRoomKey();
         const hist = JSON.parse(sessionStorage.getItem('hist_' + roomName) || '[]');
         hist.push(msg);
-        sessionStorage.setItem('hist_' + roomName, JSON.stringify(hist));
+        sessionStorage.setItem('hist_' + roomName, JSON.stringify(hist.slice(-50)));
       }
 
       const msgDate = new Date(msg.created_at || Date.now());
@@ -607,7 +788,7 @@
           : dateKey === yesterday
             ? t('yesterday')
             : msgDate.toLocaleDateString(getLocaleTag(), { day: 'numeric', month: 'long' });
-        messagesList.appendChild(divEl);
+        parentEl.appendChild(divEl);
       }
 
       const isMine = msg.nickname === currentNickname;
@@ -731,14 +912,15 @@
       timeEl.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       if (isMine) {
         const tick = document.createElement('span');
-        tick.className = 'read-tick';
-        tick.textContent = '✓';
+        tick.className = msg.read_at ? 'read-tick read' : 'read-tick';
+        tick.textContent = msg.read_at ? '✓✓' : '✓';
         timeEl.appendChild(tick);
       }
       div.appendChild(timeEl);
 
       const reactBox = document.createElement('div');
       reactBox.className = 'msg-reactions';
+      if (msg.reactions) renderReactionsBox(reactBox, msg.reactions);
       div.appendChild(reactBox);
 
       const actions = document.createElement('div');
@@ -748,9 +930,20 @@
         rb.type = 'button';
         rb.className = 'msg-action-btn';
         rb.textContent = em;
-        rb.onclick = () => {
+        rb.onclick = async () => {
+          const targetId = cid || String(msg.id);
+          let updatedReactions = null;
+          if (db && typeof db.rpc === 'function') {
+            try {
+              const { data } = await db.rpc('toggle_message_reaction', { p_msg_id: targetId, p_emoji: em });
+              if (data && typeof data === 'object') updatedReactions = data;
+            } catch (_) { }
+          }
+          if (updatedReactions) {
+            renderReactionsBox(reactBox, updatedReactions);
+          }
           if (roomChannel) {
-            roomChannel.send({ type: 'broadcast', event: 'reaction', payload: { msgId: msg.id, emoji: em } });
+            roomChannel.send({ type: 'broadcast', event: 'reaction', payload: { msgId: targetId, emoji: em, reactions: updatedReactions } });
           }
         };
         actions.appendChild(rb);
@@ -811,8 +1004,10 @@
       div.appendChild(actions);
 
       row.appendChild(div);
-      messagesList.appendChild(row);
-      messagesList.scrollTop = messagesList.scrollHeight;
+      parentEl.appendChild(row);
+      if (!targetParent) {
+        messagesList.scrollTop = messagesList.scrollHeight;
+      }
     }
 
     document.getElementById('cancelReplyBtn').addEventListener('click', () => {
@@ -821,13 +1016,23 @@
       document.getElementById('replyBar').style.display = 'none';
     });
 
-    // Групповые чаты
-    document.getElementById('createGroupBtn').addEventListener('click', () => {
+    // Групповые чаты (сохраняются в БД)
+    document.getElementById('createGroupBtn').addEventListener('click', async () => {
       const name = prompt(t('group_prompt'));
       if (!name || !name.trim()) return;
-      const groupId = `group:${Date.now().toString(36)}`;
+      let groupId = `group:${Date.now().toString(36)}`;
+      const cleanTitle = name.trim();
+      if (db && typeof db.rpc === 'function') {
+        try {
+          const { data, error } = await db.rpc('create_group_chat', { p_title: cleanTitle });
+          if (!error && data && data.room_id) {
+            groupId = data.room_id;
+          }
+        } catch (_) { }
+      }
+      if (typeof groupTitles !== 'undefined') groupTitles.set(groupId.toLowerCase(), cleanTitle);
       startPrivateChat(groupId);
-      document.getElementById('chatTitle').textContent = name.trim();
+      document.getElementById('chatTitle').textContent = cleanTitle;
       document.getElementById('copyGroupLinkBtn').style.display = 'block';
     });
 

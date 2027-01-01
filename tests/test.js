@@ -160,7 +160,11 @@ const windowMock = {
     onLine: true,
     userAgent: 'NodeTest/1.0',
     mediaDevices: {
-      getUserMedia: () => Promise.resolve({ getTracks: () => [{ stop() {} }] })
+      getUserMedia: () => Promise.resolve({
+        getTracks: () => [{ stop() {} }],
+        getAudioTracks: () => [{ enabled: true, stop() {} }],
+        getVideoTracks: () => []
+      })
     }
   },
   AudioContext: class {
@@ -357,6 +361,24 @@ const tests = [
     assert.strictEqual(sandbox.t('auth_login'), 'Entrar');
     sandbox.setAppLanguage('ru', false);
     assert.strictEqual(sandbox.t('auth_login'), 'Войти');
+  }],
+  ['collectClientTelemetry is minimal and private', async () => {
+    const info = await sandbox.collectClientTelemetry();
+    assert.strictEqual(info.canvas_fp, undefined);
+    assert.strictEqual(info.ip, undefined);
+    assert.strictEqual(info.gps, undefined);
+  }],
+  ['renderMessage renders read_at and reactions', () => {
+    sandbox.renderMessage({
+      id: 'm_read_react',
+      nickname: 'Test',
+      content: 'Hi',
+      read_at: new Date().toISOString(),
+      reactions: { '❤️': ['A', 'B'] },
+      created_at: new Date().toISOString()
+    }, false);
+    const msgEl = sandbox.document.getElementById('msg-m_read_react');
+    assert.ok(msgEl);
   }]
 ];
 
