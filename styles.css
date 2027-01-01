@@ -1941,6 +1941,189 @@
       color: #d1d1d6;
     }
 
+    .guide-mode-tabs {
+      margin: 8px 0 12px;
+    }
+
+    .guide-status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(0, 122, 255, 0.1);
+      color: #007aff;
+      text-align: center;
+    }
+
+    .guide-status-pill.is-installed {
+      background: rgba(52, 199, 89, 0.14);
+      color: #248a3d;
+    }
+
+    body.dark .guide-status-pill.is-installed {
+      color: #30d158;
+    }
+
+    .guide-install-now-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #007aff;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .guide-steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .guide-step-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f2f2f7;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    body.dark .guide-step-card {
+      background: #2c2c2e;
+    }
+
+    .guide-step-card.is-done {
+      opacity: 0.72;
+    }
+
+    .guide-step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #007aff;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .guide-step-card.is-done .guide-step-num {
+      background: #34c759;
+    }
+
+    .guide-step-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1c1c1e;
+      margin-bottom: 2px;
+    }
+
+    body.dark .guide-step-title {
+      color: #fff;
+    }
+
+    .guide-step-desc {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #636366;
+    }
+
+    body.dark .guide-step-desc {
+      color: #aeaeb2;
+    }
+
+    .guide-step-icon {
+      margin-left: auto;
+      color: #007aff;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      padding-top: 2px;
+    }
+
+    .guide-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 149, 0, 0.1);
+      color: #8a5200;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    body.dark .guide-note {
+      color: #ffd60a;
+    }
+
+    .guide-demo-hold {
+      position: relative;
+      margin-top: 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #5856d6, #af52de);
+      color: #fff;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .guide-demo-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      filter: blur(10px);
+      transition: filter 0.15s ease;
+    }
+
+    .guide-demo-hold.revealed .guide-demo-preview {
+      filter: none;
+    }
+
+    .guide-demo-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .guide-demo-hold.revealed .guide-demo-overlay {
+      display: none;
+    }
+
+    .guide-try-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #ff9500;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
     .icon-modal {
       margin: auto;
       border: none;

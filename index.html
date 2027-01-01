@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23AF52DE'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='central' text-anchor='middle' fill='%23ffffff' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-size='310' font-weight='700'%3E%D0%A4%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" id="appleTouchIcon">
   <script src="supabase.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20270101-6">
+  <link rel="stylesheet" href="styles.css?v=20270101-7">
 </head>
 
 <body>
@@ -181,9 +181,9 @@
     </nav>
   </div>
 
-  <!-- Экран гайда -->
+  <!-- Экран интерактивной инструкции -->
   <div class="login-card" id="guideScreen" style="display: none; text-align: left; max-height: 92vh; overflow-y: auto;">
-    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
       <button id="guideBackBtn" data-i18n-title="back_label" data-i18n-aria="back_label" title="Назад" aria-label="Назад"
         style="width: auto; background: none; border: none; color: #007aff; cursor: pointer; display: flex; align-items: center; padding: 4px; flex-shrink: 0;">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
@@ -193,61 +193,86 @@
       </button>
       <h1 style="margin: 0;" data-i18n="guide_title">Инструкция Figax</h1>
     </div>
-    <div style="display: flex; flex-direction: column; gap: 10px;">
-      <details class="guide-item" style="background: rgba(0,122,255,0.08);">
-        <summary>
-          <span style="width: 34px; height: 34px; border-radius: 10px; background: #007aff; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-          </span>
-          <span data-i18n="guide_1_t">1. Поиск и общение</span>
-          <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </summary>
-        <div class="guide-item-body" data-i18n-html="guide_1_b">Откройте вкладку <strong>«Найти»</strong> — там видны все, кто сейчас в сети (можно искать по нику или городу). Нажмите на человека, чтобы отправить приглашение. Чат начнётся, когда он нажмёт «Принять». При необходимости в настройках можно скрыть свой аккаунт из поиска.</div>
-      </details>
 
-      <details class="guide-item" style="background: rgba(52,199,89,0.1);">
-        <summary>
-          <span style="width: 34px; height: 34px; border-radius: 10px; background: #34c759; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
-          </span>
-          <span data-i18n="guide_2_t">2. Защита фото и видео</span>
-          <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </summary>
-        <div class="guide-item-body" data-i18n-html="guide_2_b">Все медиа в чате размыты. Удерживайте палец или кнопку мыши на фото/видео, чтобы посмотреть — при отпускании оно снова скроется. Приложение создаёт новый чистый файл (JPEG/WebP), в котором нет EXIF-данных (геолокации, модели телефона, даты съёмки и т.д.).</div>
-      </details>
+    <div class="segmented-tabs guide-mode-tabs">
+      <button type="button" class="filter-pill active" id="guideTabInstallBtn" data-i18n="guide_tab_install">📲 Установка</button>
+      <button type="button" class="filter-pill" id="guideTabUiBtn" data-i18n="guide_tab_ui">🧭 Интерфейс</button>
+    </div>
 
-      <details class="guide-item" style="background: rgba(88,86,214,0.1);">
-        <summary>
-          <span style="width: 34px; height: 34px; border-radius: 10px; background: #5856d6; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" /></svg>
-          </span>
-          <span data-i18n="guide_3_t">3. Группы и звонки</span>
-          <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </summary>
-        <div class="guide-item-body" data-i18n-html="guide_3_b">Во вкладке <strong>«Чаты»</strong> можно создать группу и скопировать ссылку-приглашение (в меню ⋯). В личном чате доступны аудио- и видеозвонки из меню ⋯.</div>
-      </details>
+    <!-- Вкладка 1: Интерактивная установка на телефон/ПК -->
+    <div id="guideInstallPanel">
+      <div id="guideInstallStatus" class="guide-status-pill"></div>
+      <button type="button" id="guideInstallNowBtn" class="guide-install-now-btn" data-i18n="guide_install_now_btn" style="display: none;">Установить приложение</button>
 
-      <details class="guide-item" style="background: rgba(255,149,0,0.1);">
-        <summary>
-          <span style="width: 34px; height: 34px; border-radius: 10px; background: #ff9500; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>
-          </span>
-          <span data-i18n="guide_4_t">4. Маскировка и установка</span>
-          <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </summary>
-        <div class="guide-item-body" data-i18n-html="guide_4_b"><strong>Смена вида:</strong> в настройках выберите одну из 30 готовых иконок (Калькулятор, Заметки, Погода и т.д.) или загрузите свою и задайте любое название — на экране телефона приложение будет выглядеть как обычная утилита.<br><br><strong>Экран-маскировка:</strong> включите в настройках «Экран-маскировка» и выберите секретную цифру. Двойной тап по шапке мгновенно откроет рабочий калькулятор; чтобы вернуться в чат, нажмите 4 раза подряд на выбранную цифру.<br><br><strong>Установка на рабочий стол:</strong><br>• <strong>iOS (Safari):</strong> «Поделиться» → «На экран „Домой“»<br>• <strong>Android (Chrome):</strong> меню ⋮ → «Добавить на главный экран»</div>
-      </details>
+      <div class="filter-pills guide-platform-pills" style="margin-top: 10px;">
+        <button type="button" class="filter-pill" data-guide-plat="ios" data-i18n="guide_plat_ios">iPhone / iPad</button>
+        <button type="button" class="filter-pill" data-guide-plat="android" data-i18n="guide_plat_android">Android</button>
+        <button type="button" class="filter-pill" data-guide-plat="desktop" data-i18n="guide_plat_desktop">Компьютер</button>
+      </div>
 
-      <details class="guide-item" style="background: rgba(255,59,48,0.08);">
-        <summary>
-          <span style="width: 34px; height: 34px; border-radius: 10px; background: #ff3b30; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-          </span>
-          <span data-i18n="guide_5_t">5. Безопасность</span>
-          <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </summary>
-        <div class="guide-item-body" data-i18n-html="guide_5_b">В настройках можно включить тёмную тему, поставить PIN-код на вход, запретить входящие звонки или полностью сбросить все данные.<br><br><strong>Шифрование:</strong> сообщения передаются по защищённому соединению и шифруются, чтобы переписку нельзя было прочитать со стороны.</div>
-      </details>
+      <div id="guideInstallSteps" class="guide-steps-list"></div>
+      <div id="guideInstallNote" class="guide-note"></div>
+    </div>
+
+    <!-- Вкладка 2: Интерактивный обзор интерфейса -->
+    <div id="guideUiPanel" style="display: none;">
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <details class="guide-item" open style="background: rgba(0,122,255,0.08);">
+          <summary>
+            <span style="width: 34px; height: 34px; border-radius: 10px; background: #007aff; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </span>
+            <span data-i18n="guide_ui_home_t">1. Главный экран: 3 вкладки</span>
+            <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </summary>
+          <div class="guide-item-body" data-i18n-html="guide_ui_home_b"></div>
+        </details>
+
+        <details class="guide-item" style="background: rgba(52,199,89,0.1);">
+          <summary>
+            <span style="width: 34px; height: 34px; border-radius: 10px; background: #34c759; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <span data-i18n="guide_ui_chat_t">2. Переписка, реакции и звонки</span>
+            <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </summary>
+          <div class="guide-item-body">
+            <div data-i18n-html="guide_ui_chat_b"></div>
+            <div id="guideDemoHold" class="guide-demo-hold" role="button" tabindex="0">
+              <div class="guide-demo-preview" aria-hidden="true">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                <span data-i18n="guide_demo_hold_revealed">Так открываются фото и видео в чате ✓</span>
+              </div>
+              <div class="guide-demo-overlay" data-i18n="guide_demo_hold_label">Попробуйте прямо здесь: удерживайте, чтобы открыть</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="guide-item" style="background: rgba(255,149,0,0.1);">
+          <summary>
+            <span style="width: 34px; height: 34px; border-radius: 10px; background: #ff9500; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/></svg>
+            </span>
+            <span data-i18n="guide_ui_mask_t">3. Маскировка и калькулятор</span>
+            <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </summary>
+          <div class="guide-item-body">
+            <div data-i18n-html="guide_ui_mask_b"></div>
+            <button type="button" id="guideTryPanicBtn" class="guide-try-btn"></button>
+          </div>
+        </details>
+
+        <details class="guide-item" style="background: rgba(255,59,48,0.08);">
+          <summary>
+            <span style="width: 34px; height: 34px; border-radius: 10px; background: #ff3b30; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <span data-i18n="guide_ui_sec_t">4. Аккаунт и безопасность</span>
+            <svg class="guide-item-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </summary>
+          <div class="guide-item-body" data-i18n-html="guide_ui_sec_b"></div>
+        </details>
+      </div>
     </div>
   </div>
 
@@ -584,13 +609,13 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20270101-6"></script>
-  <script src="js/i18n.js?v=20270101-6"></script>
-  <script src="js/pwa.js?v=20270101-6"></script>
-  <script src="js/auth.js?v=20270101-6"></script>
-  <script src="js/chat.js?v=20270101-6"></script>
-  <script src="js/calls.js?v=20270101-6"></script>
-  <script src="js/init.js?v=20270101-6"></script>
+  <script src="js/config.js?v=20270101-7"></script>
+  <script src="js/i18n.js?v=20270101-7"></script>
+  <script src="js/pwa.js?v=20270101-7"></script>
+  <script src="js/auth.js?v=20270101-7"></script>
+  <script src="js/chat.js?v=20270101-7"></script>
+  <script src="js/calls.js?v=20270101-7"></script>
+  <script src="js/init.js?v=20270101-7"></script>
 </body>
 
 </html>

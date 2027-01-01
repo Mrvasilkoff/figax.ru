@@ -374,6 +374,22 @@ const tests = [
     }, false);
     const msgEl = sandbox.document.getElementById('msg-m_read_react');
     assert.ok(msgEl);
+  }],
+  ['interactive guide renders platforms and modes', () => {
+    sandbox.setGuideMode('install');
+    const stepsBox = sandbox.document.getElementById('guideInstallSteps');
+    stepsBox.children = [];
+    sandbox.setGuidePlatform('ios');
+    assert.strictEqual(stepsBox.children.length, 3);
+    stepsBox.children = [];
+    sandbox.setGuidePlatform('android');
+    assert.strictEqual(stepsBox.children.length, 3);
+    sandbox.setGuideMode('ui');
+    assert.strictEqual(sandbox.document.getElementById('guideUiPanel').style.display, 'block');
+    sandbox.setAppLanguage('en', false);
+    const tryBtn = sandbox.document.getElementById('guideTryPanicBtn');
+    assert.ok(tryBtn.textContent.includes('Try calculator'));
+    sandbox.setAppLanguage('auto', false);
   }]
 ];
 

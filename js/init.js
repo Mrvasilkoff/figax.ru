@@ -200,6 +200,178 @@
       });
     }
 
+    let deferredInstallPrompt = null;
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (typeof renderGuideInteractive === 'function') renderGuideInteractive();
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (typeof renderGuideInteractive === 'function') renderGuideInteractive();
+      });
+    }
+
+    function detectGuidePlatform() {
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
+      if (/android/i.test(ua)) return 'android';
+      return 'desktop';
+    }
+
+    let currentGuideMode = 'install';
+    let currentGuidePlatform = detectGuidePlatform();
+    const guideCompletedSteps = new Set();
+
+    function setGuideMode(mode) {
+      currentGuideMode = mode === 'ui' ? 'ui' : 'install';
+      const instBtn = document.getElementById('guideTabInstallBtn');
+      const uiBtn = document.getElementById('guideTabUiBtn');
+      const instPanel = document.getElementById('guideInstallPanel');
+      const uiPanel = document.getElementById('guideUiPanel');
+      if (instBtn) instBtn.classList.toggle('active', currentGuideMode === 'install');
+      if (uiBtn) uiBtn.classList.toggle('active', currentGuideMode === 'ui');
+      if (instPanel) instPanel.style.display = currentGuideMode === 'install' ? 'block' : 'none';
+      if (uiPanel) uiPanel.style.display = currentGuideMode === 'ui' ? 'block' : 'none';
+    }
+
+    function setGuidePlatform(plat) {
+      currentGuidePlatform = ['ios', 'android', 'desktop'].includes(plat) ? plat : 'desktop';
+      renderGuideInteractive();
+    }
+
+    function renderGuideInteractive() {
+      const tr = typeof t === 'function' ? t : (k) => k;
+      const isStandalone = Boolean(
+        (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || (typeof navigator !== 'undefined' && navigator.standalone)
+      );
+      const statusEl = document.getElementById('guideInstallStatus');
+      const installNowBtn = document.getElementById('guideInstallNowBtn');
+      if (statusEl) {
+        statusEl.classList.toggle('is-installed', isStandalone);
+        statusEl.textContent = isStandalone
+          ? tr('guide_installed_badge')
+          : (deferredInstallPrompt ? tr('guide_install_ready') : tr('guide_install_prompt_hint'));
+      }
+      if (installNowBtn) {
+        installNowBtn.style.display = (!isStandalone && deferredInstallPrompt) ? 'block' : 'none';
+      }
+
+      document.querySelectorAll('[data-guide-plat]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.guidePlat === currentGuidePlatform);
+      });
+
+      const icons = {
+        ios: [
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>',
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
+        ],
+        android: [
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>',
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>',
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+        ],
+        desktop: [
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+        ]
+      };
+
+      const prefix = currentGuidePlatform === 'ios' ? 'ios' : (currentGuidePlatform === 'android' ? 'and' : 'dsk');
+      const stepsBox = document.getElementById('guideInstallSteps');
+      if (stepsBox) {
+        stepsBox.innerHTML = '';
+        for (let i = 1; i <= 3; i++) {
+          const stepKey = `${currentGuidePlatform}_${i}`;
+          const done = guideCompletedSteps.has(stepKey);
+          const card = document.createElement('div');
+          card.className = `guide-step-card${done ? ' is-done' : ''}`;
+
+          const num = document.createElement('div');
+          num.className = 'guide-step-num';
+          num.textContent = done ? '✓' : String(i);
+
+          const body = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'guide-step-title';
+          title.textContent = tr(`guide_${prefix}_s${i}_t`);
+          const desc = document.createElement('div');
+          desc.className = 'guide-step-desc';
+          desc.textContent = tr(`guide_${prefix}_s${i}_b`);
+          body.append(title, desc);
+
+          const ico = document.createElement('div');
+          ico.className = 'guide-step-icon';
+          ico.innerHTML = (icons[currentGuidePlatform] || icons.desktop)[i - 1];
+
+          card.append(num, body, ico);
+          card.onclick = () => {
+            if (guideCompletedSteps.has(stepKey)) guideCompletedSteps.delete(stepKey);
+            else guideCompletedSteps.add(stepKey);
+            renderGuideInteractive();
+          };
+          stepsBox.appendChild(card);
+        }
+      }
+
+      const noteEl = document.getElementById('guideInstallNote');
+      if (noteEl) {
+        noteEl.textContent = tr(`guide_${currentGuidePlatform}_note`);
+      }
+
+      const tryBtn = document.getElementById('guideTryPanicBtn');
+      if (tryBtn) {
+        const digit = typeof panicExitDigit === 'string' && panicExitDigit ? panicExitDigit : '0';
+        tryBtn.textContent = tr('guide_try_calc_btn', { digit });
+      }
+    }
+
+    const guideTabInstallBtn = document.getElementById('guideTabInstallBtn');
+    if (guideTabInstallBtn) guideTabInstallBtn.addEventListener('click', () => setGuideMode('install'));
+    const guideTabUiBtn = document.getElementById('guideTabUiBtn');
+    if (guideTabUiBtn) guideTabUiBtn.addEventListener('click', () => setGuideMode('ui'));
+    document.querySelectorAll('[data-guide-plat]').forEach((btn) => {
+      btn.addEventListener('click', () => setGuidePlatform(btn.dataset.guidePlat));
+    });
+    const guideInstallNowBtn = document.getElementById('guideInstallNowBtn');
+    if (guideInstallNowBtn) {
+      guideInstallNowBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        try {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+        } catch (_) { }
+        deferredInstallPrompt = null;
+        renderGuideInteractive();
+      });
+    }
+
+    const guideDemoHold = document.getElementById('guideDemoHold');
+    if (guideDemoHold) {
+      const revealDemo = (e) => { if (e && e.preventDefault) e.preventDefault(); guideDemoHold.classList.add('revealed'); };
+      const hideDemo = () => guideDemoHold.classList.remove('revealed');
+      guideDemoHold.addEventListener('pointerdown', revealDemo);
+      guideDemoHold.addEventListener('pointerup', hideDemo);
+      guideDemoHold.addEventListener('pointerleave', hideDemo);
+      guideDemoHold.addEventListener('pointercancel', hideDemo);
+      guideDemoHold.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') revealDemo(e);
+      });
+      guideDemoHold.addEventListener('keyup', hideDemo);
+    }
+
+    const guideTryPanicBtn = document.getElementById('guideTryPanicBtn');
+    if (guideTryPanicBtn) {
+      guideTryPanicBtn.addEventListener('click', () => {
+        exitDigitTaps = 0;
+        if (panicScreen) panicScreen.style.display = 'flex';
+      });
+    }
+
     if (typeof applyTranslations === 'function') applyTranslations();
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker) {

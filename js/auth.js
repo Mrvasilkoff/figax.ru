@@ -1118,6 +1118,7 @@
     partnerInput.addEventListener('input', renderDialogsList);
 
     document.getElementById('guideBtn').addEventListener('click', () => {
+      if (typeof renderGuideInteractive === 'function') renderGuideInteractive();
       homeScreen.style.display = 'none';
       document.getElementById('guideScreen').style.display = 'block';
     });
