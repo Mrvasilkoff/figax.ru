@@ -1,7 +1,7 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20270101-5';
+    const APP_VERSION = '20270101-6';
     const HCAPTCHA_SITE_KEY = '14b46836-059a-4450-b138-6b506716c6ee';
 
     function isAutomatedClient() {
@@ -42,9 +42,13 @@
       el.appendChild(img);
     }
 
+    function generateAnonNick() {
+      return 'Anon_' + Math.floor(1000 + Math.random() * 9000);
+    }
+
     let currentNickname = localStorage.getItem('chat_nickname') || sessionStorage.getItem('chat_nickname') || '';
     if (!currentNickname) {
-      currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
+      currentNickname = generateAnonNick();
       localStorage.setItem('chat_nickname', currentNickname);
       sessionStorage.setItem('chat_nickname', currentNickname);
     }

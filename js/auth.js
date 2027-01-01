@@ -176,7 +176,7 @@
         ? `@${currentNickname} · ${currentCity}`
         : `@${currentNickname}`;
       document.getElementById('homeProfileStrip').style.display =
-        (!localStorage.getItem('nickHintHidden') && (/^Аноним/i.test(currentNickname) || !currentAvatar)) ? '' : 'none';
+        (!localStorage.getItem('nickHintHidden') && (/^(Аноним|Anon)_/i.test(currentNickname) || !currentAvatar)) ? '' : 'none';
       const nickBadge = document.getElementById('currentNickBadge');
       if (nickBadge) nickBadge.textContent = `@${currentNickname}`;
       const homeAv = document.getElementById('homeAvatarPreview');
@@ -515,11 +515,27 @@
       }
     }
 
+    function ensureDefaultAuthNick() {
+      const nickEl = document.getElementById('authNickInput');
+      if (!nickEl) return;
+      if (!nickEl.value.trim()) {
+        nickEl.value = typeof generateAnonNick === 'function'
+          ? generateAnonNick()
+          : ('Anon_' + Math.floor(1000 + Math.random() * 9000));
+        nickEl.dataset.autoAnon = '1';
+      }
+      if (!nickEl._anonListenerBound) {
+        nickEl._anonListenerBound = true;
+        nickEl.addEventListener('input', () => { nickEl.dataset.autoAnon = '0'; });
+      }
+    }
+
     function showAuthScreen(show = true) {
       const authEl = document.getElementById('authScreen');
       if (authEl) authEl.style.display = show ? 'block' : 'none';
       if (show) {
         authScreenShownAt = Date.now();
+        ensureDefaultAuthNick();
         initHcaptchaWidget();
       }
       if (typeof homeScreen !== 'undefined' && homeScreen) {
@@ -571,7 +587,7 @@
       const errEl = document.getElementById('authError');
       const loginBtn = document.getElementById('authLoginBtn');
       const regBtn = document.getElementById('authRegisterBtn');
-      const nick = nickEl ? nickEl.value.trim().replace(/^@+/, '') : '';
+      let nick = nickEl ? nickEl.value.trim().replace(/^@+/, '') : '';
       const password = passEl ? passEl.value : '';
 
       const setErr = (msg) => { if (errEl) errEl.textContent = msg || ''; };
@@ -597,12 +613,12 @@
         return;
       }
 
+      if (mode === 'register' && !nick) {
+        nick = typeof generateAnonNick === 'function' ? generateAnonNick() : ('Anon_' + Math.floor(1000 + Math.random() * 9000));
+        if (nickEl) { nickEl.value = nick; nickEl.dataset.autoAnon = '1'; }
+      }
       if (nick.length < 2 || nick.length > 30 || /[\x00-\x1F\x7F]/.test(nick)) {
         setErr(t('err_nick_len'));
-        return;
-      }
-      if (/^аноним_/i.test(nick)) {
-        setErr(t('err_nick_anon'));
         return;
       }
       if (password.length < 6) {
@@ -622,18 +638,27 @@
 
       setBusy(true);
       try {
-        const email = await nickToAuthEmail(nick);
         if (mode === 'register' && db && typeof db.rpc === 'function') {
-          const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: nick });
-          if (availErr && /too many/i.test(availErr.message || '')) {
-            setErr(t('err_check_wait'));
-            return;
-          }
-          if (!availErr && available === false) {
-            setErr(t('err_nick_taken_reg', { nick }));
-            return;
+          const isAutoAnon = nickEl && nickEl.dataset.autoAnon === '1';
+          for (let attempt = 0; attempt < (isAutoAnon ? 4 : 1); attempt++) {
+            const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: nick });
+            if (availErr && /too many/i.test(availErr.message || '')) {
+              setErr(t('err_check_wait'));
+              return;
+            }
+            if (!availErr && available === false) {
+              if (isAutoAnon && attempt < 3) {
+                nick = typeof generateAnonNick === 'function' ? generateAnonNick() : ('Anon_' + Math.floor(1000 + Math.random() * 9000));
+                if (nickEl) nickEl.value = nick;
+                continue;
+              }
+              setErr(t('err_nick_taken_reg', { nick }));
+              return;
+            }
+            break;
           }
         }
+        const email = await nickToAuthEmail(nick);
 
         let captchaToken = hcaptchaToken;
         if (siteKey && !captchaToken) {
@@ -712,6 +737,8 @@
     }
 
     async function logoutAccount() {
+      const nickEl = document.getElementById('authNickInput');
+      if (nickEl) { nickEl.value = ''; nickEl.dataset.autoAnon = '0'; }
       showAuthScreen(true);
       try {
         if (presenceChannel) { db.removeChannel(presenceChannel); presenceChannel = null; presenceNick = ''; }
@@ -723,7 +750,7 @@
       } catch (_) { }
       authUserId = null;
       clearUserLocalCache();
-      currentNickname = 'Аноним_' + Math.floor(1000 + Math.random() * 9000);
+      currentNickname = typeof generateAnonNick === 'function' ? generateAnonNick() : ('Anon_' + Math.floor(1000 + Math.random() * 9000));
     }
 
     ['pinLockForm', 'authForm', 'securityPinsForm'].forEach((fid) => {
@@ -797,7 +824,7 @@
         app_name: currentAppName,
         app_icon: currentAppIcon || '',
         blur_photos: localStorage.getItem('blur_photos') !== 'false',
-        lang: typeof currentLang === 'string' ? currentLang : 'ru',
+        lang: typeof langMode === 'string' ? langMode : 'auto',
         blocked_users: blockedUsers,
         gallery: myGallery
       };
@@ -811,7 +838,7 @@
         const { data, error } = await db.rpc('get_my_account');
         if (error || !data) return;
 
-        if (data.nickname && (!localStorage.getItem('chat_nickname') || /^Аноним_/i.test(currentNickname))) {
+        if (data.nickname && (!localStorage.getItem('chat_nickname') || /^(Аноним|Anon)_/i.test(currentNickname))) {
           currentNickname = data.nickname;
           localStorage.setItem('chat_nickname', currentNickname);
           sessionStorage.setItem('chat_nickname', currentNickname);
@@ -881,7 +908,7 @@
           const blurEl = document.getElementById('blurPhotosToggle');
           if (blurEl) blurEl.checked = s.blur_photos;
         }
-        if (s.lang && localStorage.getItem('chat_lang') === null && typeof setAppLanguage === 'function') {
+        if (s.lang && s.lang !== 'auto' && localStorage.getItem('chat_lang') === null && typeof setAppLanguage === 'function') {
           setAppLanguage(s.lang, false);
         }
         if (Array.isArray(s.blocked_users) && blockedUsers.length === 0 && s.blocked_users.length > 0) {
@@ -993,7 +1020,7 @@
       document.getElementById('panicModeToggle').checked = panicModeEnabled;
       document.getElementById('panicExitDigit').value = panicExitDigit;
       const langSel = document.getElementById('langSelect');
-      if (langSel && typeof currentLang === 'string') langSel.value = currentLang;
+      if (langSel && typeof langMode === 'string') langSel.value = langMode;
       document.getElementById('pinInput').value = '';
       document.getElementById('appNameInput').value = currentAppName;
       homeScreen.style.display = 'none';
@@ -1182,7 +1209,7 @@
     async function autoSaveSettings() {
       const cleanNick = nicknameInput.value.trim().replace(/^@+/, '');
       if (cleanNick && cleanNick.toLowerCase() !== currentNickname.toLowerCase()) {
-        if (cleanNick.length < 2 || cleanNick.length > 30 || /^аноним_/i.test(cleanNick) || /[\x00-\x1F\x7F]/.test(cleanNick)) {
+        if (cleanNick.length < 2 || cleanNick.length > 30 || /[\x00-\x1F\x7F]/.test(cleanNick)) {
           alert(t('nick_invalid'));
           nicknameInput.value = currentNickname;
           return;

@@ -315,32 +315,27 @@ const tests = [
   ['isAutomatedClient', () => {
     assert.strictEqual(sandbox.isAutomatedClient(), false);
   }],
-  ['handleAuthSubmit blocks honeypot & Аноним_', async () => {
-    sandbox.showAuthScreen(true);
+  ['handleAuthSubmit auto-generates Anon_XXXX and blocks honeypot', async () => {
     const nickEl = sandbox.document.getElementById('authNickInput');
     const passEl = sandbox.document.getElementById('authPassInput');
     const trapEl = sandbox.document.getElementById('authWebsiteTrap');
     const errEl = sandbox.document.getElementById('authError');
 
-    nickEl.value = 'ValidNick';
+    nickEl.value = '';
+    sandbox.showAuthScreen(true);
+    assert.ok(/^Anon_\d{4}$/.test(nickEl.value), `Expected Anon_XXXX, got ${nickEl.value}`);
+
     passEl.value = 'secret123';
     trapEl.value = 'http://spam.example';
     await sandbox.handleAuthSubmit('register');
     assert.strictEqual(errEl.textContent, 'Регистрация отклонена');
 
     trapEl.value = '';
-    nickEl.value = 'Аноним_1234';
-    // bypass timing check by waiting or checking timing error first
     await new Promise(r => setTimeout(r, 750));
-    await sandbox.handleAuthSubmit('register');
-    assert.ok(errEl.textContent.includes('Аноним_'));
-
-    nickEl.value = 'ValidNick';
-    // With invisible hCaptcha and no hcaptcha script in Node, it cleanly surfaces CAPTCHA_UNAVAILABLE
     await sandbox.handleAuthSubmit('register');
     assert.ok(errEl.textContent.includes('Не удалось загрузить проверку'));
   }],
-  ['i18n supports 6 languages cleanly', () => {
+  ['i18n supports auto system language + 6 languages cleanly', () => {
     const i18nData = vm.runInNewContext('I18N', sandbox);
     const baseKeys = Object.keys(i18nData.ru);
     for (const lang of ['ru', 'en', 'es', 'de', 'fr', 'pt']) {
@@ -359,7 +354,7 @@ const tests = [
     assert.strictEqual(sandbox.t('auth_login'), 'Connexion');
     sandbox.setAppLanguage('pt', false);
     assert.strictEqual(sandbox.t('auth_login'), 'Entrar');
-    sandbox.setAppLanguage('ru', false);
+    sandbox.setAppLanguage('auto', false);
     assert.strictEqual(sandbox.t('auth_login'), 'Войти');
   }],
   ['collectClientTelemetry is minimal and private', async () => {

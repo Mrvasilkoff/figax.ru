@@ -18,11 +18,14 @@ function detectBrowserLang() {
   }
 }
 
-let currentLang = (() => {
+let langMode = (() => {
   const saved = (localStorage.getItem('chat_lang') || sessionStorage.getItem('chat_lang') || '').toLowerCase();
+  if (saved === 'auto') return 'auto';
   if (SUPPORTED_LANGS.includes(saved)) return saved;
-  return detectBrowserLang();
+  return 'auto';
 })();
+
+let currentLang = langMode === 'auto' ? detectBrowserLang() : langMode;
 
 const I18N = {
   ru: {
@@ -101,6 +104,7 @@ const I18N = {
     tip_show_search: 'Если выключено, ваш аккаунт не будет отображаться в общем списке онлайн и при поиске по городу',
     sec_appearance_sec: 'Оформление и безопасность',
     opt_language: 'Язык интерфейса',
+    lang_auto: 'Авто (система)',
     tip_language: 'Язык меню, подсказок и проверки безопасности',
     opt_dark_theme: 'Тёмная тема',
     tip_dark_theme: 'Переключает интерфейс на тёмные цвета для комфорта в темноте',
@@ -311,6 +315,7 @@ const I18N = {
     tip_show_search: 'When off, your account is hidden from online and city search',
     sec_appearance_sec: 'Appearance & Security',
     opt_language: 'Language',
+    lang_auto: 'Auto (System)',
     tip_language: 'Language for menus, alerts, and security check',
     opt_dark_theme: 'Dark theme',
     tip_dark_theme: 'Switches the interface to dark colors',
@@ -521,6 +526,7 @@ const I18N = {
     tip_show_search: 'Si está apagado, tu perfil no aparece en la búsqueda',
     sec_appearance_sec: 'Apariencia y seguridad',
     opt_language: 'Idioma',
+    lang_auto: 'Auto (sistema)',
     tip_language: 'Idioma de la interfaz y verificación de seguridad',
     opt_dark_theme: 'Tema oscuro',
     tip_dark_theme: 'Cambia la interfaz a colores oscuros',
@@ -731,6 +737,7 @@ const I18N = {
     tip_show_search: 'Wenn aus, wird dein Profil nicht gelistet',
     sec_appearance_sec: 'Design & Sicherheit',
     opt_language: 'Sprache',
+    lang_auto: 'Auto (System)',
     tip_language: 'Sprache der App und Sicherheitsprüfung',
     opt_dark_theme: 'Dunkles Design',
     tip_dark_theme: 'Schaltet das Design auf dunkle Farben um',
@@ -941,6 +948,7 @@ const I18N = {
     tip_show_search: 'Si désactivé, votre profil est masqué',
     sec_appearance_sec: 'Apparence et sécurité',
     opt_language: 'Langue',
+    lang_auto: 'Auto (système)',
     tip_language: 'Langue de l’interface et du contrôle de sécurité',
     opt_dark_theme: 'Thème sombre',
     tip_dark_theme: 'Passe l’interface en mode sombre',
@@ -1151,6 +1159,7 @@ const I18N = {
     tip_show_search: 'Se desligado, seu perfil não aparece na busca',
     sec_appearance_sec: 'Aparência e segurança',
     opt_language: 'Idioma',
+    lang_auto: 'Auto (sistema)',
     tip_language: 'Idioma do aplicativo e verificação de segurança',
     opt_dark_theme: 'Tema escuro',
     tip_dark_theme: 'Alterna a interface para cores escuras',
@@ -1326,9 +1335,9 @@ function applyTranslations() {
   });
 
   const sel = document.getElementById('langSelect');
-  if (sel) sel.value = currentLang;
+  if (sel) sel.value = langMode;
   const authSel = document.getElementById('authLangSelect');
-  if (authSel) authSel.value = currentLang;
+  if (authSel) authSel.value = langMode;
 
   if (typeof renderMyDialogs === 'function') renderMyDialogs();
   if (typeof renderDialogsList === 'function') renderDialogsList();
@@ -1337,11 +1346,20 @@ function applyTranslations() {
 }
 
 function setAppLanguage(lang, reloadCaptcha = true) {
-  const clean = String(lang || '').toLowerCase().split(/[-_]/)[0];
-  if (!SUPPORTED_LANGS.includes(clean)) return;
-  currentLang = clean;
-  localStorage.setItem('chat_lang', currentLang);
-  sessionStorage.setItem('chat_lang', currentLang);
+  const raw = String(lang || '').toLowerCase().trim();
+  if (raw === 'auto') {
+    langMode = 'auto';
+    currentLang = detectBrowserLang();
+    localStorage.setItem('chat_lang', 'auto');
+    sessionStorage.setItem('chat_lang', 'auto');
+  } else {
+    const clean = raw.split(/[-_]/)[0];
+    if (!SUPPORTED_LANGS.includes(clean)) return;
+    langMode = clean;
+    currentLang = clean;
+    localStorage.setItem('chat_lang', currentLang);
+    sessionStorage.setItem('chat_lang', currentLang);
+  }
   applyTranslations();
 
   if (reloadCaptcha && typeof window !== 'undefined' && typeof hcaptchaWidgetId !== 'undefined') {
@@ -1363,4 +1381,13 @@ function setAppLanguage(lang, reloadCaptcha = true) {
       initHcaptchaWidget();
     }
   }
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('languagechange', () => {
+    if (langMode === 'auto') {
+      currentLang = detectBrowserLang();
+      applyTranslations();
+    }
+  });
 }
