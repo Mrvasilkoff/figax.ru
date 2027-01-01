@@ -361,30 +361,53 @@
 
     syncHomeUI();
 
-    // Авторизация по нику и паролю (Supabase Auth + hCaptcha)
+    // Авторизация по нику и паролю (Supabase Auth + invisible hCaptcha)
     let authUserId = null;
     let authScreenShownAt = 0;
     let hcaptchaWidgetId = null;
     let hcaptchaToken = '';
     let hcaptchaScriptLoading = false;
+    let pendingCaptchaResolve = null;
+    let pendingCaptchaReject = null;
+
+    function finishPendingCaptcha(token, err) {
+      const res = pendingCaptchaResolve;
+      const rej = pendingCaptchaReject;
+      pendingCaptchaResolve = null;
+      pendingCaptchaReject = null;
+      if (err) {
+        if (rej) rej(err);
+      } else if (res) {
+        res(token || '');
+      }
+    }
 
     function renderHcaptchaWidget() {
       const siteKey = typeof HCAPTCHA_SITE_KEY === 'string' ? HCAPTCHA_SITE_KEY.trim() : '';
       const box = document.getElementById('authCaptchaBox');
       if (!siteKey || !box || !window.hcaptcha || typeof window.hcaptcha.render !== 'function') return;
       if (hcaptchaWidgetId !== null) return;
-      box.style.display = 'flex';
       hcaptchaWidgetId = window.hcaptcha.render(box, {
         sitekey: siteKey,
+        size: 'invisible',
         theme: darkThemeEnabled ? 'dark' : 'light',
-        size: (typeof window.innerWidth === 'number' && window.innerWidth < 360) ? 'compact' : 'normal',
         callback: (tok) => {
           hcaptchaToken = tok || '';
-          const errEl = document.getElementById('authError');
-          if (errEl && /капч|робот/i.test(errEl.textContent)) errEl.textContent = '';
+          finishPendingCaptcha(hcaptchaToken);
         },
         'expired-callback': () => { hcaptchaToken = ''; },
-        'error-callback': () => { hcaptchaToken = ''; }
+        'chalexpired-callback': () => {
+          hcaptchaToken = '';
+          finishPendingCaptcha('', new Error('CAPTCHA_CANCELLED'));
+        },
+        'close-callback': () => {
+          hcaptchaToken = '';
+          finishPendingCaptcha('', new Error('CAPTCHA_CANCELLED'));
+        },
+        'error-callback': () => {
+          hcaptchaToken = '';
+          finishPendingCaptcha('', new Error('CAPTCHA_FAILED'));
+        }
       });
     }
 
@@ -392,7 +415,6 @@
       const siteKey = typeof HCAPTCHA_SITE_KEY === 'string' ? HCAPTCHA_SITE_KEY.trim() : '';
       const box = document.getElementById('authCaptchaBox');
       if (!siteKey || !box) return;
-      box.style.display = 'flex';
       if (window.hcaptcha && typeof window.hcaptcha.render === 'function') {
         renderHcaptchaWidget();
         return;
@@ -406,10 +428,41 @@
       s.defer = true;
       s.onerror = () => {
         hcaptchaScriptLoading = false;
-        const errEl = document.getElementById('authError');
-        if (errEl) errEl.textContent = 'Не удалось загрузить капчу. Отключите блокировщик рекламы и обновите страницу.';
+        finishPendingCaptcha('', new Error('CAPTCHA_UNAVAILABLE'));
       };
       document.head.appendChild(s);
+    }
+
+    async function executeHcaptcha() {
+      const siteKey = typeof HCAPTCHA_SITE_KEY === 'string' ? HCAPTCHA_SITE_KEY.trim() : '';
+      if (!siteKey) return '';
+      initHcaptchaWidget();
+      for (let i = 0; i < 40 && hcaptchaWidgetId === null; i++) {
+        await new Promise(r => setTimeout(r, 125));
+      }
+      if (!window.hcaptcha || hcaptchaWidgetId === null || typeof window.hcaptcha.execute !== 'function') {
+        throw new Error('CAPTCHA_UNAVAILABLE');
+      }
+      return new Promise((resolve, reject) => {
+        pendingCaptchaResolve = resolve;
+        pendingCaptchaReject = reject;
+        try {
+          const maybePromise = window.hcaptcha.execute(hcaptchaWidgetId, { async: true });
+          if (maybePromise && typeof maybePromise.then === 'function') {
+            maybePromise.then((res) => {
+              const tok = (res && res.response) ? res.response : (typeof res === 'string' ? res : '');
+              if (tok) {
+                hcaptchaToken = tok;
+                finishPendingCaptcha(tok);
+              }
+            }).catch((e) => {
+              finishPendingCaptcha('', e || new Error('CAPTCHA_CANCELLED'));
+            });
+          }
+        } catch (e) {
+          finishPendingCaptcha('', e || new Error('CAPTCHA_FAILED'));
+        }
+      });
     }
 
     function resetHcaptchaWidget() {
@@ -515,11 +568,6 @@
       }
 
       const siteKey = typeof HCAPTCHA_SITE_KEY === 'string' ? HCAPTCHA_SITE_KEY.trim() : '';
-      if (siteKey && !hcaptchaToken) {
-        setErr('Пройдите проверку «Я не робот»');
-        return;
-      }
-
       const recordFailedAttempt = () => {
         const attempts = parseInt(sessionStorage.getItem('auth_fail_attempts') || '0', 10) + 1;
         sessionStorage.setItem('auth_fail_attempts', String(attempts));
@@ -532,19 +580,35 @@
       setBusy(true);
       try {
         const email = await nickToAuthEmail(nick);
-        const authOptions = siteKey && hcaptchaToken ? { captchaToken: hcaptchaToken } : undefined;
-        if (mode === 'register') {
-          if (db && typeof db.rpc === 'function') {
-            const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: nick });
-            if (availErr && /too many/i.test(availErr.message || '')) {
-              setErr('Слишком много проверок. Подождите минуту.');
-              return;
-            }
-            if (!availErr && available === false) {
-              setErr(`Никнейм @${nick} уже занят. Если это ваш аккаунт, нажмите «Войти».`);
-              return;
-            }
+        if (mode === 'register' && db && typeof db.rpc === 'function') {
+          const { data: available, error: availErr } = await db.rpc('check_nickname_available', { p_nickname: nick });
+          if (availErr && /too many/i.test(availErr.message || '')) {
+            setErr('Слишком много проверок. Подождите минуту.');
+            return;
           }
+          if (!availErr && available === false) {
+            setErr(`Никнейм @${nick} уже занят. Если это ваш аккаунт, нажмите «Войти».`);
+            return;
+          }
+        }
+
+        let captchaToken = hcaptchaToken;
+        if (siteKey && !captchaToken) {
+          try {
+            captchaToken = await executeHcaptcha();
+          } catch (capErr) {
+            const code = (capErr && capErr.message) || '';
+            if (code === 'CAPTCHA_UNAVAILABLE') {
+              setErr('Не удалось загрузить проверку. Отключите блокировщик рекламы и обновите страницу.');
+            } else {
+              setErr('Проверка от ботов не завершена. Попробуйте ещё раз.');
+            }
+            return;
+          }
+        }
+
+        const authOptions = siteKey && captchaToken ? { captchaToken } : undefined;
+        if (mode === 'register') {
           const { data, error } = await db.auth.signUp({ email, password, options: authOptions });
           if (error || !data || !data.user) {
             recordFailedAttempt();

@@ -332,8 +332,9 @@ const tests = [
     assert.ok(errEl.textContent.includes('Аноним_'));
 
     nickEl.value = 'ValidNick';
+    // With invisible hCaptcha and no hcaptcha script in Node, it cleanly surfaces CAPTCHA_UNAVAILABLE
     await sandbox.handleAuthSubmit('register');
-    assert.ok(errEl.textContent.includes('Я не робот'));
+    assert.ok(errEl.textContent.includes('Не удалось загрузить проверку'));
   }]
 ];
 

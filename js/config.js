@@ -1,7 +1,7 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20270101-1';
+    const APP_VERSION = '20270101-2';
     const HCAPTCHA_SITE_KEY = '14b46836-059a-4450-b138-6b506716c6ee';
 
     function isAutomatedClient() {
