@@ -376,7 +376,11 @@ const tests = [
     assert.ok(msgEl);
   }],
   ['interactive guide renders platforms and modes', () => {
+    sandbox.setGuideMode('all');
+    assert.strictEqual(sandbox.document.getElementById('guideInstallPanel').style.display, 'block');
+    assert.strictEqual(sandbox.document.getElementById('guideUiPanel').style.display, 'block');
     sandbox.setGuideMode('install');
+    assert.strictEqual(sandbox.document.getElementById('guideUiPanel').style.display, 'none');
     const stepsBox = sandbox.document.getElementById('guideInstallSteps');
     stepsBox.children = [];
     sandbox.setGuidePlatform('ios');

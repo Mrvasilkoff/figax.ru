@@ -220,20 +220,22 @@
       return 'desktop';
     }
 
-    let currentGuideMode = 'install';
+    let currentGuideMode = 'all';
     let currentGuidePlatform = detectGuidePlatform();
     const guideCompletedSteps = new Set();
 
     function setGuideMode(mode) {
-      currentGuideMode = mode === 'ui' ? 'ui' : 'install';
+      currentGuideMode = ['all', 'install', 'ui'].includes(mode) ? mode : 'all';
+      const allBtn = document.getElementById('guideTabAllBtn');
       const instBtn = document.getElementById('guideTabInstallBtn');
       const uiBtn = document.getElementById('guideTabUiBtn');
       const instPanel = document.getElementById('guideInstallPanel');
       const uiPanel = document.getElementById('guideUiPanel');
+      if (allBtn) allBtn.classList.toggle('active', currentGuideMode === 'all');
       if (instBtn) instBtn.classList.toggle('active', currentGuideMode === 'install');
       if (uiBtn) uiBtn.classList.toggle('active', currentGuideMode === 'ui');
-      if (instPanel) instPanel.style.display = currentGuideMode === 'install' ? 'block' : 'none';
-      if (uiPanel) uiPanel.style.display = currentGuideMode === 'ui' ? 'block' : 'none';
+      if (instPanel) instPanel.style.display = (currentGuideMode === 'all' || currentGuideMode === 'install') ? 'block' : 'none';
+      if (uiPanel) uiPanel.style.display = (currentGuideMode === 'all' || currentGuideMode === 'ui') ? 'block' : 'none';
     }
 
     function setGuidePlatform(plat) {
@@ -330,6 +332,8 @@
       }
     }
 
+    const guideTabAllBtn = document.getElementById('guideTabAllBtn');
+    if (guideTabAllBtn) guideTabAllBtn.addEventListener('click', () => setGuideMode('all'));
     const guideTabInstallBtn = document.getElementById('guideTabInstallBtn');
     if (guideTabInstallBtn) guideTabInstallBtn.addEventListener('click', () => setGuideMode('install'));
     const guideTabUiBtn = document.getElementById('guideTabUiBtn');
