@@ -1023,8 +1023,10 @@
       if (langSel && typeof langMode === 'string') langSel.value = langMode;
       document.getElementById('pinInput').value = '';
       document.getElementById('appNameInput').value = currentAppName;
-      homeScreen.style.display = 'none';
-      loginScreen.style.display = 'block';
+      navigateScreen(() => {
+        homeScreen.style.display = 'none';
+        loginScreen.style.display = 'block';
+      }, 'forward');
       syncGeoUI();
       nicknameInput.focus();
     });
@@ -1082,14 +1084,29 @@
     const tabOnlinePanel = document.getElementById('tabOnlinePanel');
     const tabGalleryPanel = document.getElementById('tabGalleryPanel');
 
+    const tabOrder = { dialogs: 0, online: 1, gallery: 2 };
+    let activeHomeTab = 'dialogs';
+
     function setActiveTab(tab) {
+      const nextIdx = tabOrder[tab] ?? 0;
+      const prevIdx = tabOrder[activeHomeTab] ?? 0;
+      const slideCls = nextIdx > prevIdx ? 'tab-anim-next' : (nextIdx < prevIdx ? 'tab-anim-prev' : '');
+      activeHomeTab = tab;
+
       [tabDialogsBtn, tabOnlineBtn, tabGalleryBtn].forEach(b => b.classList.remove('active'));
-      [tabDialogsPanel, tabOnlinePanel, tabGalleryPanel].forEach(p => p.style.display = 'none');
+      [tabDialogsPanel, tabOnlinePanel, tabGalleryPanel].forEach(p => {
+        p.style.display = 'none';
+        p.classList.remove('tab-anim-next', 'tab-anim-prev');
+      });
+
+      let targetPanel = tabGalleryPanel;
       if (tab === 'dialogs') {
         tabDialogsBtn.classList.add('active');
+        targetPanel = tabDialogsPanel;
         tabDialogsPanel.style.display = 'block';
       } else if (tab === 'online') {
         tabOnlineBtn.classList.add('active');
+        targetPanel = tabOnlinePanel;
         tabOnlinePanel.style.display = 'block';
         renderDialogsList();
         if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
@@ -1097,6 +1114,9 @@
         tabGalleryBtn.classList.add('active');
         tabGalleryPanel.style.display = 'block';
         renderProfileGallery();
+      }
+      if (slideCls && targetPanel && targetPanel.classList) {
+        targetPanel.classList.add(slideCls);
       }
     }
 
@@ -1119,17 +1139,23 @@
 
     document.getElementById('guideBtn').addEventListener('click', () => {
       if (typeof renderGuideInteractive === 'function') renderGuideInteractive();
-      homeScreen.style.display = 'none';
-      document.getElementById('guideScreen').style.display = 'block';
+      navigateScreen(() => {
+        homeScreen.style.display = 'none';
+        document.getElementById('guideScreen').style.display = 'block';
+      }, 'forward');
     });
     document.getElementById('guideBackBtn').addEventListener('click', () => {
-      document.getElementById('guideScreen').style.display = 'none';
-      homeScreen.style.display = 'block';
+      navigateScreen(() => {
+        document.getElementById('guideScreen').style.display = 'none';
+        homeScreen.style.display = 'block';
+      }, 'backward');
     });
 
     document.getElementById('profileBackBtn').addEventListener('click', () => {
-      loginScreen.style.display = 'none';
-      homeScreen.style.display = 'block';
+      navigateScreen(() => {
+        loginScreen.style.display = 'none';
+        homeScreen.style.display = 'block';
+      }, 'backward');
     });
 
     document.getElementById('resetAllBtn').addEventListener('click', () => {

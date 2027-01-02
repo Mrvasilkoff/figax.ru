@@ -313,6 +313,11 @@
       if ((!text && !selectedFile) || !roomChannel) return;
 
       sendBtn.disabled = true;
+      if (sendBtn.classList) {
+        sendBtn.classList.remove('is-sending');
+        void sendBtn.offsetWidth;
+        sendBtn.classList.add('is-sending');
+      }
       let uploadedImageUrl = null;
       let uploadedVideoUrl = null;
 

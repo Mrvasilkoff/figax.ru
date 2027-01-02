@@ -1,4 +1,4 @@
-const CACHE_NAME = 'figax-cache-20270101-10';
+const CACHE_NAME = 'figax-cache-20270101-11';
 const ASSETS = [
   './',
   './index.html',

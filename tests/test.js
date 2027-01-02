@@ -394,6 +394,16 @@ const tests = [
     const tryBtn = sandbox.document.getElementById('guideTryPanicBtn');
     assert.ok(tryBtn.textContent.includes('Try calculator'));
     sandbox.setAppLanguage('auto', false);
+  }],
+  ['navigateScreen and tab animations apply direction safely', () => {
+    let called = false;
+    sandbox.navigateScreen(() => { called = true; }, 'forward');
+    assert.strictEqual(called, true);
+    sandbox.setActiveTab('dialogs');
+    sandbox.setActiveTab('gallery');
+    assert.ok(sandbox.document.getElementById('tabGalleryPanel').classList.contains('tab-anim-next'));
+    sandbox.setActiveTab('dialogs');
+    assert.ok(sandbox.document.getElementById('tabDialogsPanel').classList.contains('tab-anim-prev'));
   }]
 ];
 

@@ -1,8 +1,35 @@
     // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
     const SUPABASE_URL = 'https://cgvizeqyzflojgbfrvie.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_cAXOATf_0hSD-y-TpYa--g_y2gn2QzN';
-    const APP_VERSION = '20270101-10';
+    const APP_VERSION = '20270101-11';
     const HCAPTCHA_SITE_KEY = '14b46836-059a-4450-b138-6b506716c6ee';
+
+    function navigateScreen(updateDOM, direction = 'forward') {
+      if (typeof updateDOM !== 'function') return;
+      const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (typeof document === 'undefined' || typeof document.startViewTransition !== 'function' || reduced) {
+        updateDOM();
+        return;
+      }
+      document.documentElement.dataset.navDir = direction;
+      const finishCleanup = () => {
+        if (document.documentElement.dataset.navDir === direction) {
+          delete document.documentElement.dataset.navDir;
+        }
+      };
+      try {
+        const vt = document.startViewTransition({ update: updateDOM, types: [direction] });
+        Promise.resolve(vt && vt.finished).finally(finishCleanup);
+      } catch (_) {
+        try {
+          const vt = document.startViewTransition(updateDOM);
+          Promise.resolve(vt && vt.finished).finally(finishCleanup);
+        } catch (__) {
+          finishCleanup();
+          updateDOM();
+        }
+      }
+    }
 
     function isAutomatedClient() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';

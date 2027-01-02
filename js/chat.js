@@ -169,8 +169,10 @@
         updatePartnerStatus();
       }
       if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers(true);
-      homeScreen.style.display = 'none';
-      chatScreen.style.display = 'flex';
+      navigateScreen(() => {
+        homeScreen.style.display = 'none';
+        chatScreen.style.display = 'flex';
+      }, 'forward');
 
       let roomName = getActiveRoomKey(partnerNick);
       let channelTopic = roomName;
@@ -488,8 +490,10 @@
         roomChannel = null;
       }
       currentPartner = null;
-      chatScreen.style.display = 'none';
-      homeScreen.style.display = 'block';
+      navigateScreen(() => {
+        chatScreen.style.display = 'none';
+        homeScreen.style.display = 'block';
+      }, 'backward');
       searchStatus.textContent = '';
     });
 
