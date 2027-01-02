@@ -377,8 +377,12 @@ const tests = [
   }],
   ['interactive guide renders platforms and modes', () => {
     sandbox.setGuideMode('all');
+    assert.strictEqual(sandbox.document.getElementById('guideStoryPanel').style.display, 'block');
     assert.strictEqual(sandbox.document.getElementById('guideInstallPanel').style.display, 'block');
     assert.strictEqual(sandbox.document.getElementById('guideUiPanel').style.display, 'block');
+    sandbox.setGuideMode('story');
+    assert.strictEqual(sandbox.document.getElementById('guideStoryPanel').style.display, 'block');
+    assert.strictEqual(sandbox.document.getElementById('guideInstallPanel').style.display, 'none');
     sandbox.setGuideMode('install');
     assert.strictEqual(sandbox.document.getElementById('guideUiPanel').style.display, 'none');
     const stepsBox = sandbox.document.getElementById('guideInstallSteps');
@@ -390,6 +394,9 @@ const tests = [
     assert.strictEqual(stepsBox.children.length, 3);
     sandbox.setGuideMode('ui');
     assert.strictEqual(sandbox.document.getElementById('guideUiPanel').style.display, 'block');
+    sandbox.document.getElementById('guideStoryDots').children = [];
+    sandbox.goToStorySlide(2);
+    assert.strictEqual(sandbox.document.getElementById('guideStoryLive').textContent, '3 / 7');
     sandbox.setAppLanguage('en', false);
     const tryBtn = sandbox.document.getElementById('guideTryPanicBtn');
     assert.ok(tryBtn.textContent.includes('Try calculator'));

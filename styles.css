@@ -2900,3 +2900,285 @@
         transition-duration: 0.1s;
       }
     }
+
+    /* === Кнопка "Зачем Figax" на экране входа и карусель с 7 анимированными сценами === */
+    .login-card .auth-about-btn {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(0, 122, 255, 0.08);
+      color: #007aff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    body.dark .login-card .auth-about-btn {
+      background: rgba(10, 132, 255, 0.16);
+      color: #409cff;
+    }
+
+    .guide-mode-tabs .filter-pill {
+      padding: 6px 6px !important;
+      font-size: 12.5px !important;
+    }
+
+    .guide-story-card {
+      background: #f5f5f7;
+      border: 1px solid rgba(60, 60, 67, 0.07);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    body.dark .guide-story-card {
+      background: #2c2c2e;
+      border-color: rgba(255, 255, 255, 0.07);
+    }
+
+    .guide-story-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      touch-action: pan-x;
+    }
+
+    .guide-story-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .guide-story-track {
+        scroll-behavior: smooth;
+      }
+    }
+
+    .guide-story-slide {
+      flex: 0 0 100%;
+      scroll-snap-align: center;
+      padding: 12px 12px 6px;
+      box-sizing: border-box;
+    }
+
+    .guide-story-art {
+      border-radius: 12px;
+      overflow: hidden;
+      height: 136px;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .guide-story-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .guide-story-copy {
+      padding: 10px 4px 4px;
+    }
+
+    .guide-story-num {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #007aff;
+      margin-bottom: 2px;
+    }
+
+    body.dark .guide-story-num {
+      color: #409cff;
+    }
+
+    .guide-story-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: #1c1c1e;
+    }
+
+    body.dark .guide-story-title {
+      color: #f2f2f7;
+    }
+
+    .guide-story-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: #6e6e73;
+    }
+
+    body.dark .guide-story-desc {
+      color: #aeaeb2;
+    }
+
+    .guide-story-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px 10px;
+      gap: 8px;
+    }
+
+    .guide-screen .guide-story-arrow {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(118, 118, 128, 0.14);
+      color: #1c1c1e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    body.dark .guide-screen .guide-story-arrow {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f2f2f7;
+    }
+
+    .guide-story-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex: 1;
+    }
+
+    .guide-screen .guide-story-dot {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      background: transparent;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .guide-screen .guide-story-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.35);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .guide-screen .guide-story-dot.active::after {
+      width: 18px;
+      background: #007aff;
+    }
+
+    body.dark .guide-screen .guide-story-dot.active::after {
+      background: #0a84ff;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Анимации внутри 7 SVG-иллюстраций */
+    @keyframes stRadarPulse {
+      0% { opacity: 0.75; transform: scale(0.85); }
+      100% { opacity: 0; transform: scale(1.75); }
+    }
+    @keyframes stFloatX {
+      0%, 100% { transform: translateX(0); opacity: 0.9; }
+      50% { transform: translateX(6px); opacity: 0.45; }
+    }
+    @keyframes stDashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    @keyframes stBubbleFloatR {
+      0%, 100% { transform: translate(0, 0); opacity: 0.85; }
+      50% { transform: translate(12px, -2px); opacity: 1; }
+    }
+    @keyframes stBubbleFloatL {
+      0%, 100% { transform: translate(0, 0); opacity: 0.85; }
+      50% { transform: translate(-12px, 2px); opacity: 1; }
+    }
+    @keyframes stMorphSwing {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    @keyframes stSpinSlow {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes stBlurPulse {
+      0%, 100% { filter: blur(6px); }
+      45%, 65% { filter: blur(0px); }
+    }
+    @keyframes stTouchRing {
+      0%, 100% { transform: scale(0.7); opacity: 0; }
+      45%, 65% { transform: scale(1.3); opacity: 0.9; }
+    }
+    @keyframes stExifDrift {
+      0% { transform: translateY(4px); opacity: 0; }
+      30%, 60% { transform: translateY(-4px); opacity: 0.95; }
+      100% { transform: translateY(-12px); opacity: 0; }
+    }
+    @keyframes stWaveBar {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes stScanSweep {
+      0%, 100% { transform: translateX(-14px); opacity: 0.4; }
+      50% { transform: translateX(18px); opacity: 1; }
+    }
+    @keyframes stWipeBeam {
+      0% { transform: translateX(0); opacity: 0; }
+      15% { opacity: 1; }
+      65% { transform: translateX(92px); opacity: 1; }
+      85%, 100% { transform: translateX(96px); opacity: 0; }
+    }
+    @keyframes stWipeCards {
+      0%, 25% { opacity: 1; transform: scaleX(1); }
+      65%, 90% { opacity: 0.15; transform: scaleX(0.35); }
+      100% { opacity: 1; transform: scaleX(1); }
+    }
+    @keyframes stWipeDone {
+      0%, 50% { transform: translate(198px, 60px) scale(0.85); opacity: 0.55; }
+      70%, 92% { transform: translate(198px, 60px) scale(1.06); opacity: 1; }
+      100% { transform: translate(198px, 60px) scale(0.85); opacity: 0.55; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .st-radar { transform-box: fill-box; transform-origin: center; animation: stRadarPulse 2.4s ease-out infinite; }
+      .st-radar-2 { animation-delay: 1.2s; }
+      .st-arc { animation: stDashFlow 1.6s linear infinite; }
+      .st-hide-socials { animation: stFloatX 3s ease-in-out infinite; }
+      .st-bubble-r { animation: stBubbleFloatR 2.6s ease-in-out infinite; }
+      .st-bubble-l { animation: stBubbleFloatL 2.6s ease-in-out infinite; }
+      .st-orbit { transform-box: fill-box; transform-origin: center; animation: stSpinSlow 14s linear infinite; }
+      .st-morph-app, .st-morph-calc { transform-box: fill-box; transform-origin: center; animation: stMorphSwing 3.2s ease-in-out infinite; }
+      .st-morph-calc { animation-delay: 1.6s; }
+      .st-media-blur { animation: stBlurPulse 3.6s ease-in-out infinite; }
+      .st-touch-ring { transform-box: fill-box; transform-origin: center; animation: stTouchRing 3.6s ease-in-out infinite; }
+      .st-exif-drop { animation: stExifDrift 3.6s ease-in-out infinite; }
+      .st-live-dot { transform-box: fill-box; transform-origin: center; animation: stMorphSwing 1.4s ease-in-out infinite; }
+      .st-wave rect { transform-box: fill-box; transform-origin: center; animation: stWaveBar 1.1s ease-in-out infinite; }
+      .st-wave .st-bar2 { animation-delay: 0.12s; }
+      .st-wave .st-bar3 { animation-delay: 0.24s; }
+      .st-wave .st-bar4 { animation-delay: 0.36s; }
+      .st-wave .st-bar5 { animation-delay: 0.18s; }
+      .st-wave .st-bar6 { animation-delay: 0.3s; }
+      .st-wave .st-bar7 { animation-delay: 0.08s; }
+      .st-scan-line { animation: stScanSweep 2.4s ease-in-out infinite; }
+      .st-shield-pulse { animation: stMorphSwing 2.4s ease-in-out infinite; }
+      .st-wipe-beam { animation: stWipeBeam 3.4s ease-in-out infinite; }
+      .st-wipe-cards { transform-box: fill-box; transform-origin: right center; animation: stWipeCards 3.4s ease-in-out infinite; }
+      .st-wipe-done { animation: stWipeDone 3.4s ease-in-out infinite; }
+    }

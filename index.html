@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23AF52DE'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='central' text-anchor='middle' fill='%23ffffff' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-size='310' font-weight='700'%3E%D0%A4%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" id="appleTouchIcon">
   <script src="supabase.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20270101-11">
+  <link rel="stylesheet" href="styles.css?v=20270101-12">
 </head>
 
 <body>
@@ -83,6 +83,7 @@
         <button type="button" id="authRegisterBtn" data-i18n="auth_register" style="flex: 1; margin: 0; background: rgba(0, 122, 255, 0.12); color: #007aff;">Регистрация</button>
       </div>
     </form>
+    <button type="button" id="authAboutBtn" class="auth-about-btn" data-i18n="auth_about_btn">Зачем Figax? · Обзор функций</button>
     <p style="margin: 10px 0 0; font-size: 11px; line-height: 1.35; color: #8e8e93; text-align: center;">
       <span data-i18n="hcaptcha_prefix">Защищено hCaptcha</span> · <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noopener noreferrer" data-i18n="hcaptcha_privacy" style="color: #8e8e93;">Конфиденциальность</a> · <a href="https://www.hcaptcha.com/terms" target="_blank" rel="noopener noreferrer" data-i18n="hcaptcha_terms" style="color: #8e8e93;">Условия</a>
     </p>
@@ -194,9 +195,233 @@
 
     <div class="segmented-tabs guide-mode-tabs" role="tablist">
       <button type="button" class="filter-pill active" id="guideTabAllBtn" role="tab" aria-selected="true" data-i18n="guide_tab_all">Всё</button>
+      <button type="button" class="filter-pill" id="guideTabStoryBtn" role="tab" aria-selected="false" data-i18n="guide_tab_story">Зачем</button>
       <button type="button" class="filter-pill" id="guideTabInstallBtn" role="tab" aria-selected="false" data-i18n="guide_tab_install">Установка</button>
       <button type="button" class="filter-pill" id="guideTabUiBtn" role="tab" aria-selected="false" data-i18n="guide_tab_ui">Функции</button>
     </div>
+
+    <!-- Зачем приложение: 7 анимированных карточек -->
+    <section id="guideStoryPanel" class="guide-section guide-story-card" aria-roledescription="carousel" aria-label="Figax">
+      <div id="guideStoryTrack" class="guide-story-track" tabindex="0" role="group" aria-label="Slides">
+        <!-- 1. Безопасное знакомство -->
+        <article class="guide-story-slide" role="group" aria-roledescription="slide" aria-label="1 / 7">
+          <div class="guide-story-art story-meet" aria-hidden="true">
+            <svg viewBox="0 0 280 120">
+              <defs>
+                <linearGradient id="stBg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+              </defs>
+              <rect width="280" height="120" fill="url(#stBg1)"/>
+              <circle class="st-radar" cx="84" cy="60" r="28" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+              <circle class="st-radar st-radar-2" cx="84" cy="60" r="28" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+              <rect x="38" y="34" width="92" height="52" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="84" y="55" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">@Anon_742</text>
+              <text x="84" y="71" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="600">figax.ru</text>
+              <path class="st-arc" d="M 134 52 Q 158 34 176 52" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="4 4"/>
+              <g class="st-hide-socials">
+                <rect x="176" y="24" width="76" height="22" rx="7" fill="rgba(255,255,255,0.08)"/>
+                <text x="196" y="39" fill="#94a3b8" font-size="10">+7 ••••</text>
+                <circle cx="238" cy="35" r="6" fill="rgba(239,68,68,0.25)"/>
+                <path d="M235 32 L241 38 M241 32 L235 38" stroke="#f87171" stroke-width="1.5" stroke-linecap="round"/>
+                <rect x="176" y="52" width="76" height="22" rx="7" fill="rgba(255,255,255,0.08)"/>
+                <text x="196" y="67" fill="#94a3b8" font-size="10">@social</text>
+                <circle cx="238" cy="63" r="6" fill="rgba(239,68,68,0.25)"/>
+                <path d="M235 60 L241 66 M241 60 L235 66" stroke="#f87171" stroke-width="1.5" stroke-linecap="round"/>
+              </g>
+              <g class="st-shield-ok" transform="translate(200, 82)">
+                <rect x="-24" y="0" width="76" height="20" rx="10" fill="rgba(52,199,89,0.2)" stroke="#34c759" stroke-width="1"/>
+                <text x="14" y="13.5" text-anchor="middle" fill="#4ade80" font-size="9.5" font-weight="700">100% PRIVATE</text>
+              </g>
+            </svg>
+          </div>
+          <div class="guide-story-copy">
+            <span class="guide-story-num">01 / 07</span>
+            <h2 class="guide-story-title" data-i18n="guide_s1_t">Безопасное знакомство</h2>
+            <p class="guide-story-desc" data-i18n="guide_s1_b">При встрече дайте только свой ник и ссылку на приложение — ваши соцсети и номер телефона остаются скрытыми.</p>
+          </div>
+        </article>
+
+        <!-- 2. Приватные чаты -->
+        <article class="guide-story-slide" role="group" aria-roledescription="slide" aria-label="2 / 7">
+          <div class="guide-story-art story-private" aria-hidden="true">
+            <svg viewBox="0 0 280 120">
+              <defs>
+                <linearGradient id="stBg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#172554"/></linearGradient>
+              </defs>
+              <rect width="280" height="120" fill="url(#stBg2)"/>
+              <rect x="44" y="20" width="192" height="80" rx="40" fill="rgba(59,130,246,0.08)" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="5 4"/>
+              <circle cx="72" cy="60" r="16" fill="#2563eb"/>
+              <circle cx="72" cy="56" r="5" fill="#fff"/>
+              <path d="M62 70 a10 8 0 0 1 20 0" fill="#fff"/>
+              <circle cx="208" cy="60" r="16" fill="#7c3aed"/>
+              <circle cx="208" cy="56" r="5" fill="#fff"/>
+              <path d="M198 70 a10 8 0 0 1 20 0" fill="#fff"/>
+              <rect class="st-bubble-r" x="98" y="42" width="44" height="15" rx="7" fill="#3b82f6"/>
+              <rect class="st-bubble-l" x="136" y="64" width="44" height="15" rx="7" fill="#334155" stroke="#64748b" stroke-width="1"/>
+              <circle cx="140" cy="24" r="12" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+              <path d="M136 24 v-3 a4 4 0 0 1 8 0 v3 M135 24 h10 v6 h-10 z" fill="#34d399"/>
+            </svg>
+          </div>
+          <div class="guide-story-copy">
+            <span class="guide-story-num">02 / 07</span>
+            <h2 class="guide-story-title" data-i18n="guide_s2_t">Приватные чаты только для вас</h2>
+            <p class="guide-story-desc" data-i18n="guide_s2_b">Диалог открывается лишь после подтверждения и доступен только его участникам.</p>
+          </div>
+        </article>
+
+        <!-- 3. Полная анонимность приложения -->
+        <article class="guide-story-slide" role="group" aria-roledescription="slide" aria-label="3 / 7">
+          <div class="guide-story-art story-disguise" aria-hidden="true">
+            <svg viewBox="0 0 280 120">
+              <defs>
+                <linearGradient id="stBg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#18181b"/><stop offset="100%" stop-color="#27272a"/></linearGradient>
+              </defs>
+              <rect width="280" height="120" fill="url(#stBg3)"/>
+              <circle class="st-orbit" cx="140" cy="60" r="44" fill="none" stroke="rgba(255,159,10,0.45)" stroke-width="1.5" stroke-dasharray="6 5"/>
+              <g class="st-morph-app">
+                <rect x="64" y="34" width="52" height="52" rx="14" fill="#af52de"/>
+                <text x="90" y="68" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">Ф</text>
+              </g>
+              <path class="st-arrow-swap" d="M 126 60 H 154 M 148 54 L 154 60 L 148 66" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <g class="st-morph-calc">
+                <rect x="164" y="34" width="52" height="52" rx="14" fill="#1c1c1e" stroke="#52525b" stroke-width="1.5"/>
+                <rect x="171" y="41" width="38" height="11" rx="3" fill="#27272a"/>
+                <circle cx="177" cy="62" r="4" fill="#52525b"/><circle cx="190" cy="62" r="4" fill="#52525b"/><circle cx="203" cy="62" r="4" fill="#ff9f0a"/>
+                <circle cx="177" cy="74" r="4" fill="#52525b"/><circle cx="190" cy="74" r="4" fill="#52525b"/><circle cx="203" cy="74" r="4" fill="#ff9f0a"/>
+              </g>
+            </svg>
+          </div>
+          <div class="guide-story-copy">
+            <span class="guide-story-num">03 / 07</span>
+            <h2 class="guide-story-title" data-i18n="guide_s3_t">Полная анонимность приложения</h2>
+            <p class="guide-story-desc" data-i18n="guide_s3_b">Меняйте название, иконку на обычную утилиту и включайте рабочий экран-калькулятор.</p>
+          </div>
+        </article>
+
+        <!-- 4. Защита медиафайлов -->
+        <article class="guide-story-slide" role="group" aria-roledescription="slide" aria-label="4 / 7">
+          <div class="guide-story-art story-media" aria-hidden="true">
+            <svg viewBox="0 0 280 120">
+              <rect width="280" height="120" fill="#0f172a"/>
+              <rect x="78" y="20" width="124" height="80" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+              <g class="st-media-blur">
+                <rect x="84" y="26" width="112" height="68" rx="8" fill="#0284c7"/>
+                <circle cx="166" cy="44" r="9" fill="#fde047"/>
+                <path d="M84 94 L122 52 L152 80 L176 58 L196 94 Z" fill="#0369a1"/>
+              </g>
+              <circle class="st-touch-ring" cx="140" cy="60" r="14" fill="none" stroke="#fff" stroke-width="2"/>
+              <circle class="st-touch-dot" cx="140" cy="60" r="6" fill="rgba(255,255,255,0.85)"/>
+              <g class="st-exif-drop">
+                <rect x="24" y="34" width="42" height="16" rx="5" fill="rgba(239,68,68,0.2)" stroke="#f87171" stroke-width="1"/>
+                <text x="45" y="45" text-anchor="middle" fill="#fca5a5" font-size="8.5" font-weight="700">EXIF ×</text>
+                <rect x="214" y="66" width="42" height="16" rx="5" fill="rgba(239,68,68,0.2)" stroke="#f87171" stroke-width="1"/>
+                <text x="235" y="77" text-anchor="middle" fill="#fca5a5" font-size="8.5" font-weight="700">GPS ×</text>
+              </g>
+            </svg>
+          </div>
+          <div class="guide-story-copy">
+            <span class="guide-story-num">04 / 07</span>
+            <h2 class="guide-story-title" data-i18n="guide_s4_t">Защита медиа от копирования</h2>
+            <p class="guide-story-desc" data-i18n="guide_s4_b">Фото и видео размыты до удержания пальцем, а скрытые EXIF-метки удаляются.</p>
+          </div>
+        </article>
+
+        <!-- 5. Видеозвонки и аудио -->
+        <article class="guide-story-slide" role="group" aria-roledescription="slide" aria-label="5 / 7">
+          <div class="guide-story-art story-calls" aria-hidden="true">
+            <svg viewBox="0 0 280 120">
+              <defs>
+                <linearGradient id="stBg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#111827"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
+              </defs>
+              <rect width="280" height="120" fill="url(#stBg5)"/>
+              <rect x="34" y="22" width="98" height="76" rx="12" fill="#1e293b" stroke="#6366f1" stroke-width="1.4"/>
+              <circle cx="83" cy="52" r="14" fill="#4f46e5"/>
+              <path d="M62 84 a22 14 0 0 1 42 0" fill="#4f46e5"/>
+              <rect x="100" y="68" width="24" height="22" rx="5" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/>
+              <circle class="st-live-dot" cx="46" cy="34" r="4" fill="#22c55e"/>
+              <rect x="148" y="38" width="98" height="44" rx="22" fill="rgba(99,102,241,0.16)" stroke="#818cf8" stroke-width="1.2"/>
+              <g class="st-wave" fill="#a5b4fc">
+                <rect class="st-bar1" x="166" y="48" width="4" height="24" rx="2"/>
+                <rect class="st-bar2" x="176" y="44" width="4" height="32" rx="2"/>
+                <rect class="st-bar3" x="186" y="40" width="4" height="40" rx="2"/>
+                <rect class="st-bar4" x="196" y="46" width="4" height="28" rx="2"/>
+                <rect class="st-bar5" x="206" y="42" width="4" height="36" rx="2"/>
+                <rect class="st-bar6" x="216" y="48" width="4" height="24" rx="2"/>
+                <rect class="st-bar7" x="226" y="51" width="4" height="18" rx="2"/>
+              </g>
+            </svg>
+          </div>
+          <div class="guide-story-copy">
+            <span class="guide-story-num">05 / 07</span>
+            <h2 class="guide-story-title" data-i18n="guide_s5_t">Видеозвонки и аудиосообщения</h2>
+            <p class="guide-story-desc" data-i18n="guide_s5_b">Личные аудио- и видеозвонки с управлением камерой и голосовые сообщения до 30 сек.</p>
+          </div>
+        </article>
+
+        <!-- 6. Шифрование в браузере -->
+        <article class="guide-story-slide" role="group" aria-roledescription="slide" aria-label="6 / 7">
+          <div class="guide-story-art story-crypto" aria-hidden="true">
+            <svg viewBox="0 0 280 120">
+              <rect width="280" height="120" fill="#090d16"/>
+              <rect x="44" y="20" width="192" height="80" rx="12" fill="#111827" stroke="#334155" stroke-width="1.3"/>
+              <line x1="44" y1="36" x2="236" y2="36" stroke="#1e293b" stroke-width="1.2"/>
+              <circle cx="56" cy="28" r="2.5" fill="#ef4444"/><circle cx="65" cy="28" r="2.5" fill="#f59e0b"/><circle cx="74" cy="28" r="2.5" fill="#22c55e"/>
+              <text x="140" y="30.5" text-anchor="middle" fill="#38bdf8" font-size="8" font-weight="700">HTTPS · WSS · SHA-256</text>
+              <g class="st-cipher-rows">
+                <rect x="62" y="48" width="66" height="8" rx="4" fill="#1e293b"/>
+                <rect x="62" y="64" width="50" height="8" rx="4" fill="#1e293b"/>
+                <rect x="62" y="80" width="76" height="8" rx="4" fill="#1e293b"/>
+              </g>
+              <line class="st-scan-line" x1="140" y1="42" x2="140" y2="94" stroke="#22d3ee" stroke-width="2"/>
+              <g class="st-shield-pulse" transform="translate(188, 66)">
+                <path d="M0 -20 L18 -12 V2 C18 14 0 22 0 22 C0 22 -18 14 -18 2 V-12 Z" fill="rgba(34,211,238,0.16)" stroke="#22d3ee" stroke-width="1.6"/>
+                <path d="M-6 2 L-1 7 L8 -4" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>
+          </div>
+          <div class="guide-story-copy">
+            <span class="guide-story-num">06 / 07</span>
+            <h2 class="guide-story-title" data-i18n="guide_s6_t">Шифрование в браузере</h2>
+            <p class="guide-story-desc" data-i18n="guide_s6_b">PIN и ключ входа хешируются через Web Crypto (SHA-256), данные идут по HTTPS/WSS и WebRTC.</p>
+          </div>
+        </article>
+
+        <!-- 7. Быстрое стирание -->
+        <article class="guide-story-slide" role="group" aria-roledescription="slide" aria-label="7 / 7">
+          <div class="guide-story-art story-wipe" aria-hidden="true">
+            <svg viewBox="0 0 280 120">
+              <rect width="280" height="120" fill="#181115"/>
+              <g class="st-wipe-cards">
+                <rect x="46" y="28" width="84" height="16" rx="6" fill="#3f2730" stroke="#fb7185" stroke-width="1"/>
+                <rect x="46" y="52" width="84" height="16" rx="6" fill="#3f2730" stroke="#fb7185" stroke-width="1"/>
+                <rect x="46" y="76" width="84" height="16" rx="6" fill="#3f2730" stroke="#fb7185" stroke-width="1"/>
+              </g>
+              <rect class="st-wipe-beam" x="42" y="22" width="4" height="76" rx="2" fill="#f43f5e"/>
+              <g class="st-wipe-done" transform="translate(198, 60)">
+                <circle r="24" fill="rgba(34,197,94,0.16)" stroke="#22c55e" stroke-width="1.6"/>
+                <text x="0" y="-1" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="700">0 B</text>
+                <text x="0" y="12" text-anchor="middle" fill="#86efac" font-size="8.5" font-weight="600">CLEARED</text>
+              </g>
+            </svg>
+          </div>
+          <div class="guide-story-copy">
+            <span class="guide-story-num">07 / 07</span>
+            <h2 class="guide-story-title" data-i18n="guide_s7_t">Быстрое стирание в 1 клик</h2>
+            <p class="guide-story-desc" data-i18n="guide_s7_b">В экстренной ситуации кнопка «Сбросить все данные» мгновенно удаляет переписку, галерею и PIN.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="guide-story-nav">
+        <button type="button" id="guideStoryPrev" class="guide-story-arrow" data-i18n-aria="guide_story_prev" aria-label="Назад">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <nav id="guideStoryDots" class="guide-story-dots" aria-label="Slides"></nav>
+        <button type="button" id="guideStoryNext" class="guide-story-arrow" data-i18n-aria="guide_story_next" aria-label="Далее">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+      <p id="guideStoryLive" class="sr-only" role="status" aria-live="polite"></p>
+    </section>
 
     <!-- Установка на телефон и ПК -->
     <div id="guideInstallPanel" class="guide-section">
@@ -642,13 +867,13 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20270101-11"></script>
-  <script src="js/i18n.js?v=20270101-11"></script>
-  <script src="js/pwa.js?v=20270101-11"></script>
-  <script src="js/auth.js?v=20270101-11"></script>
-  <script src="js/chat.js?v=20270101-11"></script>
-  <script src="js/calls.js?v=20270101-11"></script>
-  <script src="js/init.js?v=20270101-11"></script>
+  <script src="js/config.js?v=20270101-12"></script>
+  <script src="js/i18n.js?v=20270101-12"></script>
+  <script src="js/pwa.js?v=20270101-12"></script>
+  <script src="js/auth.js?v=20270101-12"></script>
+  <script src="js/chat.js?v=20270101-12"></script>
+  <script src="js/calls.js?v=20270101-12"></script>
+  <script src="js/init.js?v=20270101-12"></script>
 </body>
 
 </html>

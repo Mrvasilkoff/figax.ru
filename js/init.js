@@ -223,17 +223,24 @@
     let currentGuideMode = 'all';
     let currentGuidePlatform = detectGuidePlatform();
     const guideCompletedSteps = new Set();
+    let currentStoryIndex = 0;
 
     function setGuideMode(mode) {
-      currentGuideMode = ['all', 'install', 'ui'].includes(mode) ? mode : 'all';
+      currentGuideMode = ['all', 'story', 'install', 'ui'].includes(mode) ? mode : 'all';
       const allBtn = document.getElementById('guideTabAllBtn');
+      const storyBtn = document.getElementById('guideTabStoryBtn');
       const instBtn = document.getElementById('guideTabInstallBtn');
       const uiBtn = document.getElementById('guideTabUiBtn');
+      const storyPanel = document.getElementById('guideStoryPanel');
       const instPanel = document.getElementById('guideInstallPanel');
       const uiPanel = document.getElementById('guideUiPanel');
       if (allBtn) {
         allBtn.classList.toggle('active', currentGuideMode === 'all');
         allBtn.setAttribute('aria-selected', String(currentGuideMode === 'all'));
+      }
+      if (storyBtn) {
+        storyBtn.classList.toggle('active', currentGuideMode === 'story');
+        storyBtn.setAttribute('aria-selected', String(currentGuideMode === 'story'));
       }
       if (instBtn) {
         instBtn.classList.toggle('active', currentGuideMode === 'install');
@@ -243,6 +250,7 @@
         uiBtn.classList.toggle('active', currentGuideMode === 'ui');
         uiBtn.setAttribute('aria-selected', String(currentGuideMode === 'ui'));
       }
+      if (storyPanel) storyPanel.style.display = (currentGuideMode === 'all' || currentGuideMode === 'story') ? 'block' : 'none';
       if (instPanel) instPanel.style.display = (currentGuideMode === 'all' || currentGuideMode === 'install') ? 'block' : 'none';
       if (uiPanel) uiPanel.style.display = (currentGuideMode === 'all' || currentGuideMode === 'ui') ? 'block' : 'none';
     }
@@ -250,6 +258,46 @@
     function setGuidePlatform(plat) {
       currentGuidePlatform = ['ios', 'android', 'desktop'].includes(plat) ? plat : 'desktop';
       renderGuideInteractive();
+    }
+
+    function syncStoryDots(announce = false) {
+      const track = document.getElementById('guideStoryTrack');
+      const dotsWrap = document.getElementById('guideStoryDots');
+      const liveEl = document.getElementById('guideStoryLive');
+      const total = (track && track.children && track.children.length) ? track.children.length : 7;
+      if (dotsWrap) {
+        if (dotsWrap.children.length !== total) {
+          dotsWrap.innerHTML = '';
+          for (let i = 0; i < total; i++) {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'guide-story-dot';
+            dot.setAttribute('aria-label', `${i + 1} / ${total}`);
+            dot.onclick = () => goToStorySlide(i);
+            dotsWrap.appendChild(dot);
+          }
+        }
+        Array.from(dotsWrap.children).forEach((dot, idx) => {
+          const isCur = idx === currentStoryIndex;
+          dot.classList.toggle('active', isCur);
+          dot.setAttribute('aria-current', isCur ? 'true' : 'false');
+        });
+      }
+      if (announce && liveEl) {
+        liveEl.textContent = `${currentStoryIndex + 1} / ${total}`;
+      }
+    }
+
+    function goToStorySlide(idx) {
+      const track = document.getElementById('guideStoryTrack');
+      const total = track && track.children && track.children.length ? track.children.length : 7;
+      currentStoryIndex = ((idx % total) + total) % total;
+      if (track && typeof track.scrollTo === 'function') {
+        const w = track.clientWidth || 0;
+        const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.scrollTo({ left: w * currentStoryIndex, behavior: reduced ? 'auto' : 'smooth' });
+      }
+      syncStoryDots(true);
     }
 
     function renderGuideInteractive() {
@@ -319,14 +367,52 @@
         const digit = typeof panicExitDigit === 'string' && panicExitDigit ? panicExitDigit : '0';
         tryBtn.textContent = tr('guide_try_calc_btn', { digit });
       }
+      syncStoryDots(false);
     }
 
     const guideTabAllBtn = document.getElementById('guideTabAllBtn');
     if (guideTabAllBtn) guideTabAllBtn.addEventListener('click', () => setGuideMode('all'));
+    const guideTabStoryBtn = document.getElementById('guideTabStoryBtn');
+    if (guideTabStoryBtn) guideTabStoryBtn.addEventListener('click', () => setGuideMode('story'));
     const guideTabInstallBtn = document.getElementById('guideTabInstallBtn');
     if (guideTabInstallBtn) guideTabInstallBtn.addEventListener('click', () => setGuideMode('install'));
     const guideTabUiBtn = document.getElementById('guideTabUiBtn');
     if (guideTabUiBtn) guideTabUiBtn.addEventListener('click', () => setGuideMode('ui'));
+
+    const guideStoryPrev = document.getElementById('guideStoryPrev');
+    const guideStoryNext = document.getElementById('guideStoryNext');
+    const guideStoryTrack = document.getElementById('guideStoryTrack');
+    if (guideStoryPrev) guideStoryPrev.addEventListener('click', () => goToStorySlide(currentStoryIndex - 1));
+    if (guideStoryNext) guideStoryNext.addEventListener('click', () => goToStorySlide(currentStoryIndex + 1));
+    if (guideStoryTrack) {
+      let storyRaf = 0;
+      let storySettleTimer = null;
+      const syncFromScroll = (announce) => {
+        const w = guideStoryTrack.clientWidth || 1;
+        const idx = Math.round((guideStoryTrack.scrollLeft || 0) / w);
+        const total = (guideStoryTrack.children && guideStoryTrack.children.length) || 7;
+        const clamped = Math.max(0, Math.min(total - 1, idx));
+        if (clamped !== currentStoryIndex || announce) {
+          currentStoryIndex = clamped;
+          syncStoryDots(announce);
+        }
+      };
+      guideStoryTrack.addEventListener('scroll', () => {
+        if (!storyRaf) {
+          storyRaf = (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16))(() => {
+            storyRaf = 0;
+            syncFromScroll(false);
+          });
+        }
+        if (!('onscrollend' in guideStoryTrack)) {
+          clearTimeout(storySettleTimer);
+          storySettleTimer = setTimeout(() => syncFromScroll(true), 120);
+        }
+      }, { passive: true });
+      if ('onscrollend' in guideStoryTrack) {
+        guideStoryTrack.addEventListener('scrollend', () => syncFromScroll(true));
+      }
+    }
     document.querySelectorAll('[data-guide-plat]').forEach((btn) => {
       btn.addEventListener('click', () => setGuidePlatform(btn.dataset.guidePlat));
     });

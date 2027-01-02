@@ -1137,7 +1137,26 @@
     });
     partnerInput.addEventListener('input', renderDialogsList);
 
+    let guideReturnTarget = 'home';
+
+    const authAboutBtn = document.getElementById('authAboutBtn');
+    if (authAboutBtn) {
+      authAboutBtn.addEventListener('click', () => {
+        guideReturnTarget = 'auth';
+        if (typeof setGuideMode === 'function') setGuideMode('all');
+        if (typeof goToStorySlide === 'function') goToStorySlide(0);
+        if (typeof renderGuideInteractive === 'function') renderGuideInteractive();
+        const authEl = document.getElementById('authScreen');
+        const guideEl = document.getElementById('guideScreen');
+        navigateScreen(() => {
+          if (authEl) authEl.style.display = 'none';
+          if (guideEl) guideEl.style.display = 'block';
+        }, 'forward');
+      });
+    }
+
     document.getElementById('guideBtn').addEventListener('click', () => {
+      guideReturnTarget = 'home';
       if (typeof renderGuideInteractive === 'function') renderGuideInteractive();
       navigateScreen(() => {
         homeScreen.style.display = 'none';
@@ -1145,9 +1164,10 @@
       }, 'forward');
     });
     document.getElementById('guideBackBtn').addEventListener('click', () => {
+      const targetScreen = guideReturnTarget === 'auth' ? document.getElementById('authScreen') : homeScreen;
       navigateScreen(() => {
         document.getElementById('guideScreen').style.display = 'none';
-        homeScreen.style.display = 'block';
+        if (targetScreen) targetScreen.style.display = 'block';
       }, 'backward');
     });
 
